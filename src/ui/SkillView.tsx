@@ -1,0 +1,819 @@
+import {
+  ArrowUpRight,
+  Check,
+  Clock,
+  Coins,
+  Gauge,
+  Lock,
+  Play,
+  Sparkles,
+  Square,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
+import { useMemo, useState, type CSSProperties } from "react";
+import {
+  ACTIONS,
+  ACTIONS_BY_SKILL,
+  ITEMS,
+  SKILLS,
+  UPGRADES,
+  UPGRADES_BY_SKILL,
+  type ActionDef,
+  type UpgradeDef,
+} from "../engine/content";
+import {
+  getBankValue,
+  getMasteryLevel,
+  getMasteryPoolXp,
+  getMasteryXp,
+  getMasteryXpMultiplier,
+  getNextUpgrade,
+  getSkillLevel,
+  getSkillXp,
+  getUpgradeStatus,
+  getXpPerHour,
+} from "../engine/engine";
+import {
+  formatActionTime,
+  formatLongDuration,
+  formatNumber,
+  formatPercent,
+  getActionDuration,
+  getEquippedTool,
+  getLevelProgress,
+} from "../engine/formulas";
+import type { ActionId, GameState, ItemId, SkillId, UpgradeId } from "../engine/types";
+import { useGameStore } from "../store/gameStore";
+import { GlyphIcon, ItemIcon } from "./components/ItemIcon";
+import { ProgressBar } from "./components/ProgressBar";
+import { SKILL_ICONS } from "./skillIcons";
+
+type Tab = "actions" | "upgrades" | "mastery" | "stats";
+
+type SkillViewProps = {
+  skillId: SkillId;
+};
+
+export function SkillView({ skillId }: SkillViewProps) {
+  const state = useGameStore((store) => store.state);
+  const start = useGameStore((store) => store.start);
+  const stop = useGameStore((store) => store.stop);
+  const [tab, setTab] = useState<Tab>("actions");
+
+  const skill = SKILLS[skillId];
+  const actions = ACTIONS_BY_SKILL[skillId];
+  const upgradeIds = UPGRADES_BY_SKILL[skillId];
+  const Icon = SKILL_ICONS[skillId];
+  const xp = getSkillXp(state, skillId);
+  const level = getSkillLevel(state, skillId);
+  const progress = getLevelProgress(xp);
+  const activeSlots: Partial<Record<ActionId, number>> = {};
+  state.player.activities.forEach((entry, index) => {
+    if (entry) activeSlots[entry.actionId] = index;
+  });
+  const tool = getEquippedTool(state, skillId);
+  const nextAction = actions.find((action) => action.level > level);
+  const nextUpgradeId = getNextUpgrade(state, skillId);
+  const nextUpgrade = nextUpgradeId ? UPGRADES[nextUpgradeId] : null;
+  const unlockedCount = actions.filter((action) => action.level <= level).length;
+
+  const bestAction = useMemo(() => {
+    const available = actions.filter((action) => action.level <= level);
+    return available.reduce<ActionDef | undefined>(
+      (best, action) =>
+        !best || getXpPerHour(state, action) > getXpPerHour(state, best)
+          ? action
+          : best,
+      undefined,
+    );
+  }, [actions, level, state]);
+
+  return (
+    <main className="main-panel panel">
+      <div className="skill-hero">
+        <div
+          className="skill-emblem"
+          aria-hidden="true"
+          style={{ "--tint": skill.tint } as CSSProperties}
+        >
+          <Icon size={30} strokeWidth={1.6} />
+        </div>
+        <div className="skill-hero-main">
+          <div className="skill-title-row">
+            <div>
+              <p className="eyebrow">{skill.category} skill</p>
+              <h2>{skill.name}</h2>
+            </div>
+            <div className="level-badge">
+              <span>Level</span>
+              <strong>{level}</strong>
+            </div>
+          </div>
+          <p className="skill-description">{skill.description}</p>
+          <div className="xp-meta">
+            <span>
+              <strong>{formatNumber(progress.intoLevel)}</strong> /{" "}
+              {formatNumber(progress.needed)} XP
+            </span>
+            <span>
+              {progress.maxed
+                ? "Maximum level reached"
+                : `${formatNumber(progress.needed - progress.intoLevel)} XP to level ${level + 1}`}
+            </span>
+            <span className="xp-total">{formatNumber(xp)} total XP</span>
+          </div>
+          <ProgressBar
+            value={progress.intoLevel}
+            max={progress.needed}
+            variant="xp"
+            label={`${skill.name} level progress`}
+          />
+        </div>
+      </div>
+
+      <div className="skill-toolbar">
+        <div className="tabs" role="tablist" aria-label={`${skill.name} sections`}>
+          <button
+            className={`tab${tab === "actions" ? " is-active" : ""}`}
+            onClick={() => setTab("actions")}
+            role="tab"
+            aria-selected={tab === "actions"}
+          >
+            {skill.category === "Artisan" ? "Recipes" : "Actions"}
+            <span className="tab-count">{actions.length}</span>
+          </button>
+          <button
+            className={`tab${tab === "upgrades" ? " is-active" : ""}`}
+            onClick={() => setTab("upgrades")}
+            role="tab"
+            aria-selected={tab === "upgrades"}
+          >
+            Upgrades
+            <span className="tab-count">{upgradeIds.length}</span>
+            {nextUpgradeId ? <span className="tab-dot" aria-label="Next upgrade tier" /> : null}
+          </button>
+          <button
+            className={`tab${tab === "mastery" ? " is-active" : ""}`}
+            onClick={() => setTab("mastery")}
+            role="tab"
+            aria-selected={tab === "mastery"}
+          >
+            Mastery
+            <span className="tab-count">{actions.length}</span>
+          </button>
+          <button
+            className={`tab${tab === "stats" ? " is-active" : ""}`}
+            onClick={() => setTab("stats")}
+            role="tab"
+            aria-selected={tab === "stats"}
+          >
+            Stats
+          </button>
+        </div>
+        <div className="toolbar-note">
+          <Gauge size={14} />
+          <span>
+            {tool
+              ? `${tool.name} · ${formatPercent((1 - tool.intervalMultiplier) * 100, 0)} faster`
+              : "No upgrade equipped"}
+          </span>
+        </div>
+      </div>
+
+      <div className="skill-content">
+        {tab === "actions" ? (
+          <ActionsTab
+            state={state}
+            skillId={skillId}
+            actions={actions}
+            level={level}
+            activeSlots={activeSlots}
+            start={start}
+            stop={stop}
+            bestAction={bestAction}
+            unlockedCount={unlockedCount}
+            nextAction={nextAction}
+            nextUpgrade={nextUpgrade}
+          />
+        ) : null}
+        {tab === "upgrades" ? (
+          <UpgradesTab
+            state={state}
+            skillId={skillId}
+            upgradeIds={upgradeIds}
+            sampleAction={actions.find((action) => action.level <= level) ?? actions[0]}
+          />
+        ) : null}
+        {tab === "mastery" ? (
+          <MasteryTab state={state} skillId={skillId} actions={actions} level={level} />
+        ) : null}
+        {tab === "stats" ? <StatsTab skillId={skillId} /> : null}
+      </div>
+    </main>
+  );
+}
+
+type ActionsTabProps = {
+  state: GameState;
+  skillId: SkillId;
+  actions: ActionDef[];
+  level: number;
+  activeSlots: Partial<Record<ActionId, number>>;
+  start: (actionId: ActionId, slot?: number) => void;
+  stop: (slot?: number) => void;
+  bestAction: ActionDef | undefined;
+  unlockedCount: number;
+  nextAction: ActionDef | undefined;
+  nextUpgrade: UpgradeDef | null;
+};
+
+function ActionsTab({
+  state,
+  skillId,
+  actions,
+  level,
+  activeSlots,
+  start,
+  stop,
+  bestAction,
+  unlockedCount,
+  nextAction,
+  nextUpgrade,
+}: ActionsTabProps) {
+  const skill = SKILLS[skillId];
+  const tool = getEquippedTool(state, skillId);
+  const isArtisan = skill.category === "Artisan";
+  const hasUpgrades = UPGRADES_BY_SKILL[skillId].length > 0;
+
+  return (
+    <>
+      <div className="meta-grid">
+        <div className="meta-box">
+          <span className="meta-label">{isArtisan ? "Recipes unlocked" : "Actions unlocked"}</span>
+          <strong>
+            {unlockedCount} <small>/ {actions.length}</small>
+          </strong>
+          <span className="meta-sub">
+            {nextAction ? `Next: ${nextAction.name} at level ${nextAction.level}` : "Everything is unlocked"}
+          </span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Best XP / hour</span>
+          <strong>{bestAction ? formatNumber(getXpPerHour(state, bestAction)) : "—"}</strong>
+          <span className="meta-sub">{bestAction ? bestAction.name : "No action available"}</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Current upgrade</span>
+          <strong>{tool ? tool.name : "None equipped"}</strong>
+          <span className="meta-sub">
+            {tool
+              ? `${formatPercent((1 - tool.intervalMultiplier) * 100, 0)} faster`
+              : "Buy an upgrade to speed up this skill"}
+          </span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Next upgrade</span>
+          <strong>
+            {hasUpgrades ? (nextUpgrade ? nextUpgrade.name : "All upgrades owned") : "No upgrades"}
+          </strong>
+          <span className="meta-sub">
+            {hasUpgrades
+              ? nextUpgrade
+                ? `${skill.name} ${nextUpgrade.level} · ${formatNumber(nextUpgrade.costGp)} GP`
+                : "The ladder is complete"
+              : "This skill has no upgrade ladder"}
+          </span>
+        </div>
+      </div>
+
+      <div className="table-wrap">
+        <table className="data-table actions-table">
+          <thead>
+            <tr>
+              <th className="col-action">{isArtisan ? "Recipe" : "Action"}</th>
+              <th className="num">Lvl</th>
+              <th className="num">XP</th>
+              <th className="num">Time</th>
+              <th>Inputs</th>
+              <th>Yield</th>
+              <th className="num col-rate">XP / hr</th>
+              <th className="col-control" aria-label="Action control" />
+            </tr>
+          </thead>
+          <tbody>
+            {actions.map((action) => {
+              const locked = level < action.level;
+              const activeSlot = activeSlots[action.id];
+              const active = activeSlot !== undefined;
+              const duration = getActionDuration(state, action);
+              const faster = action.durationMs - duration >= 10;
+              const missing = action.inputs.find(
+                (input) => (state.player.bank[input.itemId] ?? 0) < input.quantity,
+              );
+              const drops = action.drops
+                .map(
+                  (drop) =>
+                    `${ITEMS[drop.itemId].name} ${formatPercent(drop.chance * 100, 1)}`,
+                )
+                .join(" · ");
+
+              return (
+                <tr
+                  key={action.id}
+                  className={`${locked ? "is-locked" : ""}${active ? " is-active" : ""}`}
+                >
+                  <td>
+                    <div className="action-cell">
+                      <GlyphIcon glyph={action.icon} tint={action.tint} size="sm" />
+                      <div className="action-copy">
+                        <div className="action-name-row">
+                          <strong>{action.name}</strong>
+                          {active ? <span className="pill pill--live">Running</span> : null}
+                          {locked ? (
+                            <span className="pill pill--locked">
+                              <Lock size={10} /> Level {action.level}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="action-desc">{action.description}</span>
+                        {drops ? <span className="action-drops">Rare: {drops}</span> : null}
+                        {!locked && missing ? (
+                          <span
+                            className={`action-drops${
+                              active ? "" : " action-drops--warning"
+                            }`}
+                          >
+                            {active
+                              ? "Out of inputs — stopping after this cycle."
+                              : `Need ${missing.quantity} × ${
+                                  ITEMS[missing.itemId].name
+                                } · have ${state.player.bank[missing.itemId] ?? 0}`}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="num">{action.level}</td>
+                  <td className="num">{action.xp}</td>
+                  <td className="num">
+                    <span className="time-value">{formatActionTime(duration)}</span>
+                    {faster ? (
+                      <span className="time-old">{formatActionTime(action.durationMs)}</span>
+                    ) : null}
+                  </td>
+                  <td>
+                    <RecipeCell entries={action.inputs} emptyLabel="—" />
+                  </td>
+                  <td>
+                    <RecipeCell entries={action.outputs} emptyLabel="—" />
+                  </td>
+                  <td className="num col-rate">{formatNumber(getXpPerHour(state, action))}</td>
+                  <td className="col-control">
+                    {active ? (
+                      <button className="btn btn--danger btn--sm" onClick={() => stop(activeSlot)}>
+                        <Square size={12} fill="currentColor" />
+                        Stop
+                      </button>
+                    ) : locked ? (
+                      <button className="btn btn--ghost btn--sm" disabled>
+                        <Lock size={12} />
+                        Locked
+                      </button>
+                    ) : missing ? (
+                      <button
+                        className="btn btn--ghost btn--sm"
+                        disabled
+                        title={`Need ${missing.quantity} × ${ITEMS[missing.itemId].name}`}
+                      >
+                        <Lock size={12} />
+                        Missing
+                      </button>
+                    ) : (
+                      <button className="btn btn--primary btn--sm" onClick={() => start(action.id)}>
+                        <Play size={12} fill="currentColor" />
+                        {isArtisan ? "Craft" : "Start"}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="footnote">
+        <Sparkles size={13} />
+        <span>
+          {isArtisan
+            ? "Recipes consume inputs on every completed cycle. The activity stops automatically when a material runs out."
+            : "Every action grants XP and materials. Rare drops are rolled per action; offline progress uses the same rolls."}
+        </span>
+      </div>
+    </>
+  );
+}
+
+function RecipeCell({
+  entries,
+  emptyLabel,
+}: {
+  entries: { itemId: ItemId; quantity: number }[];
+  emptyLabel: string;
+}) {
+  if (entries.length === 0) return <span className="muted-dash">{emptyLabel}</span>;
+  return (
+    <div className="recipe-cell">
+      {entries.map((entry) => (
+        <span key={entry.itemId} className="yield-item">
+          <ItemIcon itemId={entry.itemId} size="sm" />
+          <span>
+            {ITEMS[entry.itemId].name} ×{entry.quantity}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function UpgradesTab({
+  state,
+  skillId,
+  upgradeIds,
+  sampleAction,
+}: {
+  state: GameState;
+  skillId: SkillId;
+  upgradeIds: UpgradeId[];
+  sampleAction: ActionDef | undefined;
+}) {
+  const buy = useGameStore((store) => store.buy);
+  const skill = SKILLS[skillId];
+  const tool = getEquippedTool(state, skillId);
+  const sampleTime = sampleAction ? getActionDuration(state, sampleAction) : null;
+
+  if (upgradeIds.length === 0) {
+    return (
+      <div className="empty-bank">
+        <div className="empty-bank-icon">
+          <Gauge size={28} />
+        </div>
+        <h3>No upgrades yet</h3>
+        <p>{skill.name} does not have an upgrade ladder in this build.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="tool-summary">
+        <GlyphIcon glyph={tool?.icon ?? "🛠️"} tint={tool?.tint ?? "#7c8a80"} size="lg" />
+        <div className="tool-summary-copy">
+          <p className="eyebrow">Equipped upgrade</p>
+          <h3>{tool?.name ?? "None equipped"}</h3>
+          <p>
+            {tool
+              ? `${tool.description}${sampleAction ? ` ${sampleAction.name} takes ${formatActionTime(sampleTime ?? 0)} per cycle.` : ""}`
+              : `No upgrade yet. The first tier is usually the biggest quality-of-life jump for ${skill.name.toLowerCase()}.`}
+          </p>
+        </div>
+        <div className="tool-summary-stat">
+          <span>{sampleAction ? `${sampleAction.name} time` : "Action time"}</span>
+          <strong>{sampleTime ? formatActionTime(sampleTime) : "—"}</strong>
+          <small>
+            {tool
+              ? `${formatPercent((1 - tool.intervalMultiplier) * 100, 0)} faster`
+              : "Base speed"}
+          </small>
+        </div>
+      </div>
+
+      <div className="upgrade-grid">
+        {upgradeIds.map((id, index) => {
+          const upgrade = UPGRADES[id];
+          const status = getUpgradeStatus(state, id);
+          const equipped = state.player.equippedTools[skillId] === id;
+          const gpHave = state.player.gp;
+          const materialHave = upgrade.materials.map((material) => ({
+            ...material,
+            have: state.player.bank[material.itemId] ?? 0,
+          }));
+
+          return (
+            <article
+              key={id}
+              className={`upgrade-card${equipped ? " is-equipped" : ""}${
+                status.owned ? " is-owned" : ""
+              }${!status.owned && !status.canBuy ? " is-locked" : ""}`}
+            >
+              <div className="upgrade-card-head">
+                <GlyphIcon glyph={upgrade.icon} tint={upgrade.tint} size="md" />
+                <div className="upgrade-card-title">
+                  <div className="upgrade-name-row">
+                    <h3>{upgrade.name}</h3>
+                    {equipped ? (
+                      <span className="pill pill--equipped">
+                        <Check size={10} /> Equipped
+                      </span>
+                    ) : status.owned ? (
+                      <span className="pill">Owned</span>
+                    ) : (
+                      <span className="pill pill--muted">Tier {index + 1}</span>
+                    )}
+                  </div>
+                  <p>{upgrade.description}</p>
+                </div>
+              </div>
+
+              <div className="upgrade-facts">
+                <span>
+                  <Zap size={13} />
+                  {formatPercent((1 - upgrade.intervalMultiplier) * 100, 0)} faster
+                </span>
+                <span>
+                  <TrendingUp size={13} />
+                  Level {upgrade.level}
+                </span>
+                <span>
+                  <Clock size={13} />
+                  {upgrade.requires ? `After ${UPGRADES[upgrade.requires].name}` : "First tier"}
+                </span>
+              </div>
+
+              <div className="cost-row">
+                <span className={`cost-chip${gpHave >= upgrade.costGp ? "" : " is-missing"}`}>
+                  <Coins size={13} />
+                  <span>{formatNumber(upgrade.costGp)} GP</span>
+                  {!status.owned ? (
+                    <small>
+                      {formatNumber(Math.min(gpHave, upgrade.costGp))}/
+                      {formatNumber(upgrade.costGp)}
+                    </small>
+                  ) : null}
+                </span>
+                {materialHave.map((material) => (
+                  <span
+                    key={material.itemId}
+                    className={`cost-chip${
+                      material.have >= material.quantity ? "" : " is-missing"
+                    }`}
+                  >
+                    <ItemIcon itemId={material.itemId} size="sm" />
+                    <span>{ITEMS[material.itemId].name}</span>
+                    {!status.owned ? (
+                      <small>
+                        {formatNumber(Math.min(material.have, material.quantity))}/
+                        {formatNumber(material.quantity)}
+                      </small>
+                    ) : null}
+                  </span>
+                ))}
+              </div>
+
+              {!status.owned && status.reasons.length > 0 ? (
+                <p className="upgrade-reason">
+                  <Lock size={12} />
+                  {status.reasons.join(" · ")}
+                </p>
+              ) : null}
+
+              <button
+                className={`btn btn--sm${status.canBuy ? " btn--primary" : " btn--ghost"}`}
+                disabled={!status.canBuy}
+                onClick={() => buy(id)}
+              >
+                {status.owned ? (
+                  <>
+                    <Check size={12} />
+                    {equipped ? "Equipped" : "Owned"}
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpRight size={12} />
+                    Craft & equip
+                  </>
+                )}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function MasteryTab({
+  state,
+  skillId,
+  actions,
+  level,
+}: {
+  state: GameState;
+  skillId: SkillId;
+  actions: ActionDef[];
+  level: number;
+}) {
+  const skill = SKILLS[skillId];
+  const poolXp = getMasteryPoolXp(state, skillId);
+  const mastered = actions.filter(
+    (action) => getMasteryLevel(state, action.id) >= 99,
+  ).length;
+
+  return (
+    <div className="mastery-layout">
+      <div className="meta-grid">
+        <div className="meta-box">
+          <span className="meta-label">Mastery pool</span>
+          <strong>{formatNumber(poolXp)} XP</strong>
+          <span className="meta-sub">Shared by every {skill.name.toLowerCase()} action</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Actions mastered</span>
+          <strong>
+            {mastered} <small>/ {actions.length}</small>
+          </strong>
+          <span className="meta-sub">Mastery 99 on an individual action</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Mastery effect</span>
+          <strong>+0.2% XP / level</strong>
+          <span className="meta-sub">Up to +19.6% XP at mastery 99</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">How it grows</span>
+          <strong>Use the action</strong>
+          <span className="meta-sub">Every completed cycle grants mastery XP</span>
+        </div>
+      </div>
+
+      <div className="mastery-grid">
+        {actions.map((action) => {
+          const xp = getMasteryXp(state, action.id);
+          const masteryLevel = getMasteryLevel(state, action.id);
+          const progress = getLevelProgress(xp);
+          const multiplier = getMasteryXpMultiplier(state, action.id);
+          const locked = level < action.level;
+          return (
+            <article
+              key={action.id}
+              className={`mastery-card${locked ? " is-locked" : ""}`}
+            >
+              <div className="mastery-card-head">
+                <GlyphIcon glyph={action.icon} tint={action.tint} size="sm" />
+                <div>
+                  <strong>{action.name}</strong>
+                  <span>{formatNumber(xp)} mastery XP</span>
+                </div>
+                <span className="pill pill--live-soft">M{masteryLevel}</span>
+              </div>
+              <ProgressBar
+                value={progress.intoLevel}
+                max={progress.needed}
+                variant="xp"
+                label={`${action.name} mastery progress`}
+              />
+              <div className="mastery-card-foot">
+                <span>
+                  {progress.maxed
+                    ? "Mastery complete"
+                    : `${formatNumber(progress.needed - progress.intoLevel)} XP to M${masteryLevel + 1}`}
+                </span>
+                <span>+{formatPercent((multiplier - 1) * 100, 1)} XP</span>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function StatsTab({ skillId }: { skillId: SkillId }) {
+  const state = useGameStore((store) => store.state);
+  const skill = SKILLS[skillId];
+  const stats = state.player.stats;
+  const xp = getSkillXp(state, skillId);
+  const level = getSkillLevel(state, skillId);
+  const uniqueItems = Object.keys(state.player.bank).length;
+  const session =
+    state.player.activities.find(
+      (entry) => entry?.skillId === skillId,
+    ) ?? null;
+  const sessionAction = session ? ACTIONS[session.actionId] : null;
+  const actions = ACTIONS_BY_SKILL[skillId];
+  const nextAction = actions.find((action) => action.level > level);
+  const nextUpgradeId = getNextUpgrade(state, skillId);
+  const bankValue = getBankValue(state);
+
+  return (
+    <div className="stats-layout">
+      <div className="stat-card-grid">
+        <div className="stat-card">
+          <span>Actions completed</span>
+          <strong>{formatNumber(stats.actionsCompleted)}</strong>
+          <small>Across every skill in the valley.</small>
+        </div>
+        <div className="stat-card">
+          <span>Items gathered</span>
+          <strong>{formatNumber(stats.itemsGained)}</strong>
+          <small>Resources, bars, planks, and meals.</small>
+        </div>
+        <div className="stat-card">
+          <span>Gold earned</span>
+          <strong>{formatNumber(stats.gpEarned)}</strong>
+          <small>Total from selling surplus.</small>
+        </div>
+        <div className="stat-card">
+          <span>{skill.name} XP</span>
+          <strong>{formatNumber(xp)}</strong>
+          <small>
+            Level {level} of 99.
+          </small>
+        </div>
+        <div className="stat-card">
+          <span>Time in the valley</span>
+          <strong>{formatLongDuration(stats.playtimeMs)}</strong>
+          <small>Offline time is not counted here.</small>
+        </div>
+        <div className="stat-card">
+          <span>Bank value</span>
+          <strong>{formatNumber(bankValue)} GP</strong>
+          <small>{uniqueItems} item types in the storehouse.</small>
+        </div>
+      </div>
+
+      <div className="stats-side">
+        <div className="subpanel">
+          <div className="subpanel-head">
+            <h3>Current session</h3>
+            <span className="pill">{session ? "Running" : "Idle"}</span>
+          </div>
+          {session ? (
+            <dl className="mini-dl">
+              <div>
+                <dt>Action</dt>
+                <dd>{sessionAction?.name ?? "Unknown"}</dd>
+              </div>
+              <div>
+                <dt>XP gained</dt>
+                <dd>{formatNumber(session.sessionXp)}</dd>
+              </div>
+              <div>
+                <dt>Items gained</dt>
+                <dd>{formatNumber(session.sessionItems)}</dd>
+              </div>
+              <div>
+                <dt>Cycles</dt>
+                <dd>{formatNumber(session.sessionCycles)}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="muted-copy">
+              No {skill.name.toLowerCase()} activity is running. Start one from the{" "}
+              {skill.category === "Artisan" ? "Recipes" : "Actions"} tab.
+            </p>
+          )}
+        </div>
+
+        <div className="subpanel">
+          <div className="subpanel-head">
+            <h3>Milestones</h3>
+            <TrendingUp size={15} />
+          </div>
+          <ul className="milestone-list">
+            <li>
+              <span className="milestone-dot" />
+              <div>
+                <strong>Next unlock</strong>
+                <small>
+                  {nextAction
+                    ? `${nextAction.name} at ${skill.name} ${nextAction.level}.`
+                    : "Every action for this skill is unlocked."}
+                </small>
+              </div>
+            </li>
+            <li>
+              <span className="milestone-dot" />
+              <div>
+                <strong>Next upgrade</strong>
+                <small>
+                  {nextUpgradeId
+                    ? `${UPGRADES[nextUpgradeId].name} at level ${UPGRADES[nextUpgradeId].level}.`
+                    : "All upgrades owned."}
+                </small>
+              </div>
+            </li>
+            <li>
+              <span className="milestone-dot" />
+              <div>
+                <strong>Level 99</strong>
+                <small>The long quiet road. No rush.</small>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
