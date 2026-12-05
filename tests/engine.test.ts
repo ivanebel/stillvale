@@ -3,12 +3,15 @@ import { ACTIONS } from "../src/engine/content";
 import {
   advanceCombat,
   advancePens,
+  assignSlayerTask,
   buyAnimal,
   buySeed,
+  buySlayerReward,
   buyUpgrade,
   createInitialGame,
   equipItem,
   getPlayerCombatStats,
+  getPrayerMaxPoints,
   getMasteryLevel,
   getMasteryPoolXp,
   getMasteryXp,
@@ -24,6 +27,7 @@ import {
   plantCrop,
   queueAction,
   sellItem,
+  setPrayer,
   setRepeat,
   simulateOffline,
   startActivity,
@@ -91,7 +95,7 @@ describe("XP curve", () => {
 
   it("counts every starting skill toward total level", () => {
     const state = createInitialGame(1000, 1);
-    expect(getTotalLevel(state)).toBe(18);
+    expect(getTotalLevel(state)).toBe(22);
     expect(getSlotCount(state)).toBe(1);
   });
 });
@@ -597,6 +601,19 @@ describe("mastery and collection", () => {
     );
   });
 
+  it("applies mastery pool perks to speed and XP", () => {
+    const base = started("oak_tree", 0, 0);
+    const boosted = structuredClone(base);
+    boosted.player.masteryPool.woodcutting = xpForLevel(25);
+
+    expect(getActionDuration(boosted, ACTIONS.oak_tree)).toBeLessThan(
+      getActionDuration(base, ACTIONS.oak_tree),
+    );
+    expect(getXpPerHour(boosted, ACTIONS.oak_tree)).toBeGreaterThan(
+      getXpPerHour(base, ACTIONS.oak_tree),
+    );
+  });
+
   it("records items and monsters in the collection", () => {
     let state = started("oak_tree", 0, 0);
     state = tick(state, 3000, 3000);
@@ -738,14 +755,144 @@ describe("ranged and magic combat", () => {
   });
 });
 
+describe("Phase 6 skills and areas", () => {
+  it("mines rune essence and carves air runes", () => {
+    let state = withLevel(createInitialGame(0, 1), "mining", 20);
+    let result = startActivity(state, "mine_rune_essence", 0, 0);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    state = tick(result.state, 5200, 1000);
+    expect(state.player.bank.rune_essence).toBe(2);
+
+    state = stopActivity(state, 0, 2000);
+    state.player.bank.rune_essence = 5;
+    result = startActivity(state, "craft_air_runes", 0, 2000);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    state = tick(result.state, 3500, 3000);
+    expect(state.player.bank.air_rune).toBe(8);
+    expect(state.player.bank.rune_essence).toBe(4);
+    expect(getSkillXp(state, "runecrafting")).toBe(14);
+  });
+
+  it("earns GP directly from thieving", () => {
+    const state = started("pick_market_pockets");
+    const next = tick(state, 3200, 2000);
+    expect(next.player.gp).toBe(128);
+    expect(next.player.stats.gpEarned).toBe(8);
+    expect(getSkillXp(next, "thieving")).toBe(10);
+  });
+
+  it("buries bones, activates a prayer, and drains points in combat", () => {
+    let state = createInitialGame(0, 1);
+    state.player.bank.bones = 1;
+    const bury = startActivity(state, "bury_bones", 0, 0);
+    expect(bury.ok).toBe(true);
+    if (!bury.ok) return;
+    state = tick(bury.state, 2600, 1000);
+    expect(state.player.prayer.points).toBe(2);
+    expect(getPrayerMaxPoints(state)).toBe(12);
+
+    state = stopActivity(state, 0, 2000);
+    const baseAttack = getPlayerCombatStats(state).attack;
+    const prayed = setPrayer(state, "accuracy", 2000);
+    expect(prayed.ok).toBe(true);
+    if (!prayed.ok) return;
+    expect(getPlayerCombatStats(prayed.state).attack).toBeGreaterThan(baseAttack);
+
+    const combat = startCombat(
+      prayed.state,
+      "old_meadow",
+      "rat",
+      "accurate",
+      null,
+      50,
+      null,
+      2000,
+    );
+    expect(combat.ok).toBe(true);
+    if (!combat.ok) return;
+    advanceCombat(combat.state, 9000, 3000, { log: false });
+    expect(combat.state.player.prayer.points).toBeLessThan(2);
+  });
+
+  it("assigns and completes Slayer contracts, then redeems a reward", () => {
+    let state = withLevel(
+      withLevel(createInitialGame(0, 1), "attack", 50),
+      "strength",
+      50,
+    );
+    const assigned = assignSlayerTask(state, "rat", 0);
+    expect(assigned.ok).toBe(true);
+    if (!assigned.ok) return;
+    state = assigned.state;
+    expect(state.player.slayerTask?.total).toBeGreaterThan(0);
+
+    const combat = startCombat(
+      state,
+      "old_meadow",
+      "rat",
+      "accurate",
+      null,
+      50,
+      null,
+      0,
+    );
+    expect(combat.ok).toBe(true);
+    if (!combat.ok) return;
+    state = combat.state;
+    advanceCombat(state, 30_000, 10_000, { log: false, logLevels: true });
+
+    expect(state.player.slayerTask).toBeNull();
+    expect(state.player.slayerPoints).toBeGreaterThan(0);
+    expect(getSkillXp(state, "slayer")).toBeGreaterThan(0);
+
+    state.player.slayerPoints = 60;
+    const reward = buySlayerReward(state, "slayer_signet", 20_000);
+    expect(reward.ok).toBe(true);
+    if (!reward.ok) return;
+    expect(reward.state.player.slayerPoints).toBe(10);
+    expect(reward.state.player.bank.slayer_signet).toBe(1);
+  });
+
+  it("opens the fen and emberfall areas and their dungeons", () => {
+    const state = createInitialGame(0, 1);
+    const fen = startCombat(
+      state,
+      "whispering_fen",
+      "bog_lurker",
+      "accurate",
+      null,
+      50,
+      null,
+      0,
+    );
+    expect(fen.ok).toBe(true);
+
+    const ember = startCombat(
+      state,
+      "emberfall",
+      "ash_golem",
+      "accurate",
+      null,
+      50,
+      "emberdeep",
+      0,
+    );
+    expect(ember.ok).toBe(true);
+    if (!ember.ok) return;
+    expect(ember.state.player.combat?.dungeonId).toBe("emberdeep");
+  });
+});
+
 describe("saving and migration", () => {
-  it("round-trips a v5 game state", () => {
+  it("round-trips a v6 game state", () => {
     let state = started("oak_tree");
     state = tick(state, 3000, 2000);
     const parsed = deserializeGame(serializeGame(state));
 
     expect(parsed).not.toBeNull();
-    expect(parsed?.version).toBe(5);
+    expect(parsed?.version).toBe(6);
     expect(parsed?.player.bank.oak_log).toBe(1);
     expect(parsed?.player.skills.woodcutting.xp).toBe(12);
     expect(parsed?.player.activities[0]?.actionId).toBe("oak_tree");
@@ -754,7 +901,7 @@ describe("saving and migration", () => {
     expect(parsed?.player.collection.items).toContain("oak_log");
   });
 
-  it("migrates a v1 save into the v5 format", () => {
+  it("migrates a v1 save into the v6 format", () => {
     const state = withLevel(createInitialGame(1000, 1), "woodcutting", 5);
     state.player.unlockedUpgrades = ["bronze_axe"];
     const raw = JSON.parse(serializeGame(state)) as any;
@@ -768,7 +915,7 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(5);
+    expect(migrated?.version).toBe(6);
     expect(migrated?.player.skills.farming.xp).toBe(0);
     expect(migrated?.player.activities[0]).toBeNull();
     expect(migrated?.player.farms).toHaveLength(3);
@@ -776,7 +923,7 @@ describe("saving and migration", () => {
     expect(migrated?.player.equippedTools.woodcutting).toBe("bronze_axe");
   });
 
-  it("migrates a v2 single-slot save into the v5 slot array", () => {
+  it("migrates a v2 single-slot save into the v6 slot array", () => {
     const state = started("oak_tree");
     const raw = JSON.parse(serializeGame(state)) as any;
     raw.version = 2;
@@ -787,7 +934,7 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(5);
+    expect(migrated?.version).toBe(6);
     expect(migrated?.player.activities[0]?.actionId).toBe("oak_tree");
     expect(migrated?.player.activities[1]).toBeNull();
     expect(migrated?.player.farms).toHaveLength(3);
@@ -811,7 +958,7 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(5);
+    expect(migrated?.version).toBe(6);
     expect(migrated?.player.equipment.weapon).toBeNull();
     expect(migrated?.player.combat).toBeNull();
     expect(migrated?.player.skills.attack.xp).toBe(0);
@@ -829,9 +976,37 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(5);
+    expect(migrated?.version).toBe(6);
     expect(migrated?.player.mastery).toEqual({});
     expect(migrated?.player.collection.items).toEqual([]);
+  });
+
+  it("migrates a v5 save and defaults prayer and Slayer fields", () => {
+    const state = createInitialGame(1000, 1);
+    state.player.prayer = { points: 8, active: "strength" };
+    state.player.slayerTask = {
+      monsterId: "rat",
+      remaining: 3,
+      total: 5,
+      rewardXp: 100,
+      points: 2,
+    };
+    state.player.slayerPoints = 7;
+    state.player.slayerRewards = ["slayer_signet"];
+    const raw = JSON.parse(serializeGame(state)) as any;
+    raw.version = 5;
+    delete raw.player.prayer;
+    delete raw.player.slayerTask;
+    delete raw.player.slayerPoints;
+    delete raw.player.slayerRewards;
+
+    const migrated = deserializeGame(JSON.stringify(raw));
+    expect(migrated).not.toBeNull();
+    expect(migrated?.version).toBe(6);
+    expect(migrated?.player.prayer).toEqual({ points: 0, active: "none" });
+    expect(migrated?.player.slayerTask).toBeNull();
+    expect(migrated?.player.slayerPoints).toBe(0);
+    expect(migrated?.player.slayerRewards).toEqual([]);
   });
 
   it("rejects malformed saves", () => {
@@ -847,10 +1022,12 @@ describe("offline progression", () => {
     const { state: next, report } = simulateOffline(state, now, now);
 
     expect(report).not.toBeNull();
-    expect(report?.actions[0]?.cycles).toBe(1200);
+    expect(report?.actions[0]?.cycles).toBeGreaterThanOrEqual(1200);
     expect(report?.actions[0]?.xpGained).toBeGreaterThan(14400);
-    expect(next.player.bank.oak_log).toBe(1200);
-    expect(next.player.activities[0]?.progressMs).toBe(0);
+    expect(next.player.bank.oak_log).toBeGreaterThanOrEqual(1200);
+    expect(next.player.activities[0]?.progressMs).toBeLessThan(
+      getActionDuration(next, ACTIONS.oak_tree),
+    );
     expect(getSkillLevel(next, "woodcutting")).toBeGreaterThan(1);
   });
 
@@ -861,8 +1038,8 @@ describe("offline progression", () => {
 
     expect(report?.capped).toBe(true);
     expect(report?.effectiveMs).toBe(24 * 60 * 60 * 1000);
-    expect(report?.actions[0]?.cycles).toBe(28800);
-    expect(next.player.bank.oak_log).toBe(28800);
+    expect(report?.actions[0]?.cycles).toBeGreaterThanOrEqual(28800);
+    expect(next.player.bank.oak_log).toBeGreaterThanOrEqual(28800);
   });
 
   it("stops an offline artisan action when materials run out", () => {

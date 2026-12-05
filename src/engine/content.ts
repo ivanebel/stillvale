@@ -6,7 +6,9 @@ import type {
   CropId,
   ItemId,
   MonsterId,
+  PrayerId,
   SkillId,
+  SlayerRewardId,
   UpgradeId,
 } from "./types";
 
@@ -51,6 +53,8 @@ export type ActionDef = {
   inputs: { itemId: ItemId; quantity: number }[];
   outputs: { itemId: ItemId; quantity: number }[];
   drops: DropDef[];
+  gp: number;
+  prayerPoints: number;
   icon: string;
   tint: string;
 };
@@ -177,6 +181,8 @@ function action(
   outputs: { itemId: ItemId; quantity: number }[],
   inputs: { itemId: ItemId; quantity: number }[] = [],
   drops: DropDef[] = [],
+  gp = 0,
+  prayerPoints = 0,
 ): ActionDef {
   return {
     id,
@@ -189,6 +195,8 @@ function action(
     inputs,
     outputs,
     drops,
+    gp,
+    prayerPoints,
     icon,
     tint,
   };
@@ -241,11 +249,13 @@ export const SKILL_ORDER: SkillId[] = [
   "fishing",
   "hunting",
   "foraging",
+  "thieving",
   "woodworking",
   "smithing",
   "crafting",
   "cooking",
   "alchemy",
+  "runecrafting",
   "farming",
   "ranching",
   "attack",
@@ -254,6 +264,8 @@ export const SKILL_ORDER: SkillId[] = [
   "hitpoints",
   "ranged",
   "magic",
+  "prayer",
+  "slayer",
 ];
 
 export const SKILLS: Record<SkillId, SkillDef> = {
@@ -307,6 +319,16 @@ export const SKILLS: Record<SkillId, SkillDef> = {
     tint: "#8fbf8a",
     maxLevel: 99,
   },
+  thieving: {
+    id: "thieving",
+    name: "Thieving",
+    category: "Gathering",
+    description:
+      "Loose purses, quiet locks, and the occasional unattended strongbox. Take only what the valley will not miss.",
+    icon: "HandCoins",
+    tint: "#c9a46a",
+    maxLevel: 99,
+  },
   woodworking: {
     id: "woodworking",
     name: "Woodworking",
@@ -355,6 +377,16 @@ export const SKILLS: Record<SkillId, SkillDef> = {
       "Herbs, mushrooms, and moonlit flowers. Brew potent remedies and enchant the runes that magic needs.",
     icon: "FlaskConical",
     tint: "#a58bc9",
+    maxLevel: 99,
+  },
+  runecrafting: {
+    id: "runecrafting",
+    name: "Runecrafting",
+    category: "Artisan",
+    description:
+      "Essence, stone, and patient shaping. Carve raw power into runes and feed the valley's magic.",
+    icon: "Gem",
+    tint: "#8fb7c9",
     maxLevel: 99,
   },
   farming: {
@@ -435,6 +467,26 @@ export const SKILLS: Record<SkillId, SkillDef> = {
       "Staff, rune, and intent. Magic accuracy and damage improve with every level — if you have runes.",
     icon: "Wand2",
     tint: "#a58bc9",
+    maxLevel: 99,
+  },
+  prayer: {
+    id: "prayer",
+    name: "Prayer",
+    category: "Combat",
+    description:
+      "Bones, silence, and a steady breath. Offerings restore prayer points that steady your hand or shield you in battle.",
+    icon: "Church",
+    tint: "#d8c79a",
+    maxLevel: 99,
+  },
+  slayer: {
+    id: "slayer",
+    name: "Slayer",
+    category: "Combat",
+    description:
+      "Hunt the creatures the valley names. Contracts sharpen your aim, pay in points, and open stranger paths.",
+    icon: "Skull",
+    tint: "#c96a5a",
     maxLevel: 99,
   },
 };
@@ -1420,6 +1472,114 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     "A proper celebration pie. Restores 40 HP in combat.",
     40,
   ),
+  rune_essence: item(
+    "rune_essence",
+    "Rune Essence",
+    "🔹",
+    "#8fb7c9",
+    "material",
+    12,
+    "A pale, humming shard of raw magic. Runecrafting gives it shape.",
+  ),
+  air_rune: item(
+    "air_rune",
+    "Air Rune",
+    "🌀",
+    "#b7d8e8",
+    "material",
+    5,
+    "A light rune that seems to pull at the edge of a page.",
+  ),
+  water_rune: item(
+    "water_rune",
+    "Water Rune",
+    "💧",
+    "#79b0cf",
+    "material",
+    7,
+    "A cool rune, always faintly damp to the touch.",
+  ),
+  earth_rune: item(
+    "earth_rune",
+    "Earth Rune",
+    "🪨",
+    "#a98a5a",
+    "material",
+    9,
+    "A heavy rune with a patient, grounded hum.",
+  ),
+  fire_rune: item(
+    "fire_rune",
+    "Fire Rune",
+    "🔥",
+    "#d98a5a",
+    "material",
+    12,
+    "A warm rune. It remembers the forge.",
+  ),
+  nature_rune: item(
+    "nature_rune",
+    "Nature Rune",
+    "🌿",
+    "#8fbf8a",
+    "material",
+    25,
+    "A green rune that smells of rain and growing things.",
+  ),
+  cosmic_rune: item(
+    "cosmic_rune",
+    "Cosmic Rune",
+    "🌌",
+    "#a58bc9",
+    "material",
+    50,
+    "A dark rune full of small, distant lights.",
+  ),
+  big_bones: item(
+    "big_bones",
+    "Big Bones",
+    "🦴",
+    "#d8d0b8",
+    "material",
+    35,
+    "Heavy bones from something that took its time dying. Prayer offerings value them.",
+  ),
+  dragon_bones: item(
+    "dragon_bones",
+    "Dragon Bones",
+    "🐉",
+    "#c96a5a",
+    "material",
+    180,
+    "Old bones with a heat still trapped inside. A powerful prayer offering.",
+  ),
+  fen_lantern: item(
+    "fen_lantern",
+    "Fen Lantern",
+    "🏮",
+    "#8fb7a5",
+    "trinket",
+    300,
+    "A lantern recovered from the sunken chapel. Its flame does not waver.",
+  ),
+  ember_core: item(
+    "ember_core",
+    "Ember Core",
+    "🔥",
+    "#d08073",
+    "trinket",
+    650,
+    "A knot of heat from the deep forge. It never quite cools.",
+  ),
+  slayer_signet: item(
+    "slayer_signet",
+    "Slayer Signet",
+    "💍",
+    "#c96a5a",
+    "gear",
+    1200,
+    "A plain iron ring stamped with a closed eye. Worn by those who finish what they start.",
+  ),
 };
 
 export const EQUIPMENT_STATS: Partial<Record<ItemId, EquipmentStats>> = {
@@ -1521,6 +1681,12 @@ export const EQUIPMENT_STATS: Partial<Record<ItemId, EquipmentStats>> = {
     slot: "body",
     defenceBonus: 6,
     damageReduction: 0.02,
+  },
+  slayer_signet: {
+    slot: "ring",
+    attackBonus: 5,
+    strengthBonus: 5,
+    defenceBonus: 4,
   },
 };
 
@@ -2706,6 +2872,262 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     [q("arcane_rune", 5)],
     [q("moonbloom"), q("stone", 2)],
   ),
+
+  // ---------------------------------------------------------------
+  // Runecrafting
+  // ---------------------------------------------------------------
+  mine_rune_essence: action(
+    "mine_rune_essence",
+    "mining",
+    "Rune Essence Seam",
+    "A pale seam that hums when the pick strikes it. The raw stuff of runes.",
+    20,
+    5200,
+    55,
+    "🔹",
+    "#8fb7c9",
+    [q("rune_essence", 2)],
+    [],
+    [d("stone", 0.25)],
+  ),
+  craft_air_runes: action(
+    "craft_air_runes",
+    "runecrafting",
+    "Carve Air Runes",
+    "A light touch and a shallow cut. Air runes are the first shape every runecrafter learns.",
+    1,
+    3500,
+    14,
+    "🌀",
+    "#b7d8e8",
+    [q("air_rune", 8)],
+    [q("rune_essence")],
+  ),
+  craft_water_runes: action(
+    "craft_water_runes",
+    "runecrafting",
+    "Carve Water Runes",
+    "Stone and essence, cooled until the rune holds its shape.",
+    10,
+    4200,
+    30,
+    "💧",
+    "#79b0cf",
+    [q("water_rune", 8)],
+    [q("rune_essence"), q("stone")],
+  ),
+  craft_earth_runes: action(
+    "craft_earth_runes",
+    "runecrafting",
+    "Carve Earth Runes",
+    "A broad, patient cut. Earth runes take weight well.",
+    20,
+    4800,
+    55,
+    "🪨",
+    "#a98a5a",
+    [q("earth_rune", 8)],
+    [q("rune_essence"), q("stone", 2)],
+  ),
+  craft_fire_runes: action(
+    "craft_fire_runes",
+    "runecrafting",
+    "Carve Fire Runes",
+    "Coal dust and essence, pressed together until the rune warms.",
+    30,
+    5400,
+    85,
+    "🔥",
+    "#d98a5a",
+    [q("fire_rune", 8)],
+    [q("rune_essence", 2), q("coal")],
+  ),
+  craft_nature_runes: action(
+    "craft_nature_runes",
+    "runecrafting",
+    "Carve Nature Runes",
+    "A living pattern, cut with a steady hand. The rune smells faintly of rain.",
+    45,
+    6200,
+    140,
+    "🌿",
+    "#8fbf8a",
+    [q("nature_rune", 6)],
+    [q("rune_essence", 2), q("mushroom")],
+  ),
+  craft_cosmic_runes: action(
+    "craft_cosmic_runes",
+    "runecrafting",
+    "Carve Cosmic Runes",
+    "Moonbloom steadies the cut. The finished rune holds a scatter of distant lights.",
+    60,
+    7200,
+    230,
+    "🌌",
+    "#a58bc9",
+    [q("cosmic_rune", 6)],
+    [q("rune_essence", 3), q("moonbloom")],
+  ),
+  craft_arcane_runes: action(
+    "craft_arcane_runes",
+    "runecrafting",
+    "Carve Arcane Runes",
+    "The old pattern. Essence, moonbloom, and a nature rune, folded into a single humming rune.",
+    75,
+    8200,
+    360,
+    "🔮",
+    "#a58bc9",
+    [q("arcane_rune", 8)],
+    [q("rune_essence", 3), q("moonbloom", 2), q("nature_rune", 2), q("stone", 2)],
+  ),
+
+  // ---------------------------------------------------------------
+  // Thieving
+  // ---------------------------------------------------------------
+  pick_market_pockets: action(
+    "pick_market_pockets",
+    "thieving",
+    "Market Pockets",
+    "A crowded stall, a distracted merchant, and a handful of loose coins.",
+    1,
+    3200,
+    10,
+    "🪙",
+    "#c9a46a",
+    [],
+    [],
+    [d("bread", 0.08), d("herb", 0.05)],
+    8,
+  ),
+  pick_locked_stalls: action(
+    "pick_locked_stalls",
+    "thieving",
+    "Locked Stalls",
+    "The shutters are closed, but the locks are old and the alley is quiet.",
+    15,
+    4200,
+    32,
+    "🔓",
+    "#a9744f",
+    [],
+    [],
+    [d("cloth", 0.15), d("carrot", 0.1)],
+    30,
+  ),
+  pick_manor_windows: action(
+    "pick_manor_windows",
+    "thieving",
+    "Manor Windows",
+    "A tall house with soft lamps and a careless latch. Take only what fits in a pocket.",
+    35,
+    5200,
+    80,
+    "🪟",
+    "#8a9a5b",
+    [],
+    [],
+    [d("silver_ring", 0.01), d("wool", 0.15)],
+    90,
+  ),
+  pick_guild_vault: action(
+    "pick_guild_vault",
+    "thieving",
+    "Guild Vault",
+    "Three locks, one guard, and a ledger that will not balance itself.",
+    60,
+    6800,
+    190,
+    "🗝️",
+    "#c39a68",
+    [],
+    [],
+    [d("gold_bar", 0.04), d("arcane_rune", 0.12)],
+    240,
+  ),
+  pick_silent_ledger: action(
+    "pick_silent_ledger",
+    "thieving",
+    "The Silent Ledger",
+    "The guild's private archive. No one has counted these coins in years.",
+    85,
+    8500,
+    420,
+    "📜",
+    "#a9c3d2",
+    [],
+    [],
+    [d("gold_ring", 0.03), d("cosmic_rune", 0.1)],
+    620,
+  ),
+
+  // ---------------------------------------------------------------
+  // Prayer
+  // ---------------------------------------------------------------
+  meditate: action(
+    "meditate",
+    "prayer",
+    "Meditate",
+    "Sit with the quiet and let the valley settle around you. Slow, but it always works.",
+    1,
+    5000,
+    12,
+    "🧘",
+    "#d8c79a",
+    [],
+    [],
+    [],
+    0,
+    1,
+  ),
+  bury_bones: action(
+    "bury_bones",
+    "prayer",
+    "Bury Bones",
+    "A small offering, returned to the earth with a word.",
+    1,
+    2600,
+    22,
+    "🦴",
+    "#d8d0b8",
+    [],
+    [q("bones")],
+    [],
+    0,
+    2,
+  ),
+  offer_big_bones: action(
+    "offer_big_bones",
+    "prayer",
+    "Offer Big Bones",
+    "Heavy bones from a heavy creature. The shrine accepts them gladly.",
+    20,
+    4200,
+    65,
+    "🦴",
+    "#c9a46a",
+    [],
+    [q("big_bones")],
+    [],
+    0,
+    6,
+  ),
+  offer_dragon_bones: action(
+    "offer_dragon_bones",
+    "prayer",
+    "Offer Dragon Bones",
+    "Old bones with heat still inside. The flame at the shrine bends toward them.",
+    50,
+    5600,
+    160,
+    "🐉",
+    "#c96a5a",
+    [],
+    [q("dragon_bones")],
+    [],
+    0,
+    12,
+  ),
 };
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
@@ -3122,6 +3544,174 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     [q("runite_bar", 50), q("silverwood_plank", 20)],
     "iron_stove",
   ),
+
+  // ---------------------------------------------------------------
+  // Runecrafting altars
+  // ---------------------------------------------------------------
+  air_altar: upgrade(
+    "air_altar",
+    "runecrafting",
+    "Air Altar",
+    "A shallow stone ring where the first runes take shape.",
+    1,
+    250,
+    0.95,
+    "🌀",
+    "#b7d8e8",
+    [q("stone", 20)],
+    null,
+  ),
+  water_altar: upgrade(
+    "water_altar",
+    "runecrafting",
+    "Water Altar",
+    "A basin cut into the rock, fed by a thin, clear spring.",
+    15,
+    900,
+    0.92,
+    "💧",
+    "#79b0cf",
+    [q("water_rune", 25), q("stone", 20)],
+    "air_altar",
+  ),
+  earth_altar: upgrade(
+    "earth_altar",
+    "runecrafting",
+    "Earth Altar",
+    "A broad, low altar set with river stone and silver pins.",
+    35,
+    3000,
+    0.9,
+    "🪨",
+    "#a98a5a",
+    [q("earth_rune", 30), q("silver_bar", 2)],
+    "water_altar",
+  ),
+  fire_altar: upgrade(
+    "fire_altar",
+    "runecrafting",
+    "Fire Altar",
+    "A vent in the workshop floor, banked with gold and coal.",
+    55,
+    8000,
+    0.88,
+    "🔥",
+    "#d98a5a",
+    [q("fire_rune", 30), q("gold_bar", 3)],
+    "earth_altar",
+  ),
+  cosmic_altar: upgrade(
+    "cosmic_altar",
+    "runecrafting",
+    "Cosmic Altar",
+    "A dark stone circle that holds a small, patient constellation.",
+    80,
+    25000,
+    0.85,
+    "🌌",
+    "#a58bc9",
+    [q("cosmic_rune", 20), q("mithril_bar", 5)],
+    "fire_altar",
+  ),
+
+  // ---------------------------------------------------------------
+  // Thieving tools
+  // ---------------------------------------------------------------
+  cloth_gloves: upgrade(
+    "cloth_gloves",
+    "thieving",
+    "Cloth Gloves",
+    "Soft gloves that leave no prints and make quiet work easier.",
+    1,
+    180,
+    0.96,
+    "🧤",
+    "#d8d0b8",
+    [q("cloth", 2)],
+    null,
+  ),
+  lockpicks: upgrade(
+    "lockpicks",
+    "thieving",
+    "Lockpicks",
+    "A slim set of picks and tension bars. The old locks open more readily.",
+    15,
+    900,
+    0.94,
+    "🗝️",
+    "#a9b6c2",
+    [q("iron_bar", 2), q("cloth", 2)],
+    "cloth_gloves",
+  ),
+  silent_boots: upgrade(
+    "silent_boots",
+    "thieving",
+    "Silent Boots",
+    "Leather soles, wrapped in cloth. You learn to trust the floorboards.",
+    35,
+    3200,
+    0.91,
+    "👢",
+    "#a9744f",
+    [q("leather", 4), q("cloth", 3)],
+    "lockpicks",
+  ),
+  shadow_cloak: upgrade(
+    "shadow_cloak",
+    "thieving",
+    "Shadow Cloak",
+    "A dark, heavy cloak that makes the corners of a room feel safer.",
+    60,
+    9000,
+    0.88,
+    "🧥",
+    "#7d6a9e",
+    [q("shadow_pelt", 2), q("cloth", 5)],
+    "silent_boots",
+  ),
+
+  // ---------------------------------------------------------------
+  // Prayer shrines
+  // ---------------------------------------------------------------
+  small_shrine: upgrade(
+    "small_shrine",
+    "prayer",
+    "Small Shrine",
+    "A flat stone, a few branches, and a place to set an offering.",
+    1,
+    300,
+    0.95,
+    "🕯️",
+    "#d8c79a",
+    [q("stone", 20), q("branch", 10)],
+    null,
+  ),
+  stone_shrine: upgrade(
+    "stone_shrine",
+    "prayer",
+    "Stone Shrine",
+    "A proper shrine with a silver bowl and a quiet, steady flame.",
+    25,
+    2600,
+    0.91,
+    "⛩️",
+    "#c9a46a",
+    [q("stone", 60), q("silver_bar", 3)],
+    "small_shrine",
+  ),
+  moon_shrine: upgrade(
+    "moon_shrine",
+    "prayer",
+    "Moon Shrine",
+    "A pale shrine that catches the moonlight and holds it through the day.",
+    60,
+    11000,
+    0.86,
+    "🌙",
+    "#a9c3d2",
+    [q("moonbloom", 12), q("silverwood_plank", 2), q("big_bones", 3)],
+    "stone_shrine",
+  ),
 };
 
 export const CROPS: Record<CropId, CropDef> = {
@@ -3332,6 +3922,102 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     tint: "#c96a5a",
     description: "The biggest goblin in the warren, and the only one with a proper helmet.",
   },
+  bog_lurker: {
+    id: "bog_lurker",
+    name: "Bog Lurker",
+    level: 28,
+    maxHp: 340,
+    accuracy: 75,
+    maxHit: 14,
+    evasion: 50,
+    intervalMs: 3200,
+    gpMin: 20,
+    gpMax: 40,
+    drops: [d("bones", 0.6), d("big_bones", 0.08), d("rune_essence", 0.12), d("mushroom", 0.15)],
+    icon: "🐸",
+    tint: "#6f8f6a",
+    description: "A broad, wet shape that waits just under the fen water. It has learned to be patient.",
+  },
+  fen_witch: {
+    id: "fen_witch",
+    name: "Fen Witch",
+    level: 38,
+    maxHp: 520,
+    accuracy: 100,
+    maxHit: 18,
+    evasion: 70,
+    intervalMs: 3000,
+    gpMin: 45,
+    gpMax: 80,
+    drops: [d("bones", 0.5), d("big_bones", 0.15), d("moonbloom", 0.2), d("arcane_rune", 0.08)],
+    icon: "🧙",
+    tint: "#8f7a9e",
+    description: "She trades in small curses and lost names. The lanterns in her hut are always lit.",
+  },
+  drowned_knight: {
+    id: "drowned_knight",
+    name: "Drowned Knight",
+    level: 48,
+    maxHp: 800,
+    accuracy: 130,
+    maxHit: 26,
+    evasion: 85,
+    intervalMs: 3400,
+    gpMin: 90,
+    gpMax: 150,
+    drops: [d("bones", 0.8), d("big_bones", 0.25), d("iron_platebody", 0.02), d("fen_lantern", 0.01)],
+    icon: "⚔️",
+    tint: "#7fa8c9",
+    description: "Armor full of fen water and old duty. It still guards a chapel that has mostly sunk.",
+  },
+  ash_golem: {
+    id: "ash_golem",
+    name: "Ash Golem",
+    level: 62,
+    maxHp: 1300,
+    accuracy: 175,
+    maxHit: 34,
+    evasion: 110,
+    intervalMs: 3300,
+    gpMin: 140,
+    gpMax: 220,
+    drops: [d("bones", 0.7), d("big_bones", 0.25), d("rune_essence", 0.25), d("coal", 0.5)],
+    icon: "🗿",
+    tint: "#8a7a6a",
+    description: "A furnace given legs. Every step leaves a line of grey ash.",
+  },
+  cinder_wyrm: {
+    id: "cinder_wyrm",
+    name: "Cinder Wyrm",
+    level: 75,
+    maxHp: 1900,
+    accuracy: 215,
+    maxHit: 42,
+    evasion: 130,
+    intervalMs: 3000,
+    gpMin: 230,
+    gpMax: 360,
+    drops: [d("big_bones", 0.35), d("dragon_bones", 0.08), d("fire_rune", 0.2), d("runite_ore", 0.05)],
+    icon: "🐉",
+    tint: "#d08073",
+    description: "A long, low shape that moves through the ember tunnels like a thought through smoke.",
+  },
+  ember_knight: {
+    id: "ember_knight",
+    name: "Ember Knight",
+    level: 88,
+    maxHp: 2800,
+    accuracy: 270,
+    maxHit: 55,
+    evasion: 165,
+    intervalMs: 3400,
+    gpMin: 450,
+    gpMax: 700,
+    drops: [d("dragon_bones", 0.2), d("runite_bar", 0.05), d("gold_ring", 0.03), d("ember_core", 0.01)],
+    icon: "🔥",
+    tint: "#e0b35e",
+    description: "The last knight of the deep forge. Its blade is still warm after all these years.",
+  },
 };
 
 export const MONSTER_LIST: MonsterDef[] = Object.values(MONSTERS);
@@ -3360,9 +4046,187 @@ export const AREAS: Record<AreaId, AreaDef> = {
       completionItem: "goblin_ear",
     },
   },
+  whispering_fen: {
+    id: "whispering_fen",
+    name: "Whispering Fen",
+    description:
+      "Reed water, drowned lanterns, and a chapel that sank with its congregation still inside.",
+    monsters: ["bog_lurker", "fen_witch", "drowned_knight"],
+    dungeon: {
+      waves: [
+        { monsterId: "bog_lurker", count: 3 },
+        { monsterId: "fen_witch", count: 2 },
+        { monsterId: "drowned_knight", count: 1 },
+      ],
+      completionGp: 900,
+      completionItem: "fen_lantern",
+    },
+  },
+  emberfall: {
+    id: "emberfall",
+    name: "Emberfall",
+    description:
+      "A broken forge valley under a low red sky. The stone is warm and the tunnels go deeper than they should.",
+    monsters: ["ash_golem", "cinder_wyrm", "ember_knight"],
+    dungeon: {
+      waves: [
+        { monsterId: "ash_golem", count: 2 },
+        { monsterId: "cinder_wyrm", count: 2 },
+        { monsterId: "ember_knight", count: 1 },
+      ],
+      completionGp: 3000,
+      completionItem: "ember_core",
+    },
+  },
 };
 
 export const AREA_LIST: AreaDef[] = Object.values(AREAS);
+
+export function getMonsterArea(monsterId: MonsterId): AreaDef | null {
+  return (
+    AREA_LIST.find((area) => area.monsters.includes(monsterId)) ?? null
+  );
+}
+
+export type PrayerDef = {
+  id: Exclude<PrayerId, "none">;
+  name: string;
+  description: string;
+  icon: string;
+  tint: string;
+  effect: string;
+};
+
+export const PRAYERS: PrayerDef[] = [
+  {
+    id: "accuracy",
+    name: "Steady Hand",
+    description: "A quiet focus that guides the next strike.",
+    icon: "🎯",
+    tint: "#d8c79a",
+    effect: "+10% accuracy",
+  },
+  {
+    id: "strength",
+    name: "Iron Resolve",
+    description: "A steady breath behind every blow.",
+    icon: "💪",
+    tint: "#d08073",
+    effect: "+10% max hit",
+  },
+  {
+    id: "defence",
+    name: "Still Water",
+    description: "A calm stance that turns aside what would land.",
+    icon: "🛡️",
+    tint: "#7fa8c9",
+    effect: "+10% evasion",
+  },
+  {
+    id: "protection",
+    name: "Hearth Ward",
+    description: "A warm, stubborn ward that softens every hit.",
+    icon: "🕯️",
+    tint: "#e0b35e",
+    effect: "+10% damage reduction",
+  },
+];
+
+export type SlayerTargetDef = {
+  monsterId: MonsterId;
+  level: number;
+};
+
+export const SLAYER_TARGETS: SlayerTargetDef[] = [
+  { monsterId: "rat", level: 1 },
+  { monsterId: "chicken", level: 1 },
+  { monsterId: "cow", level: 5 },
+  { monsterId: "goblin", level: 10 },
+  { monsterId: "goblin_chief", level: 15 },
+  { monsterId: "bog_lurker", level: 25 },
+  { monsterId: "fen_witch", level: 35 },
+  { monsterId: "drowned_knight", level: 45 },
+  { monsterId: "ash_golem", level: 60 },
+  { monsterId: "cinder_wyrm", level: 70 },
+  { monsterId: "ember_knight", level: 85 },
+];
+
+export type SlayerRewardDef = {
+  id: SlayerRewardId;
+  name: string;
+  description: string;
+  cost: number;
+  itemId: ItemId;
+};
+
+export const SLAYER_REWARDS: SlayerRewardDef[] = [
+  {
+    id: "slayer_signet",
+    name: "Slayer Signet",
+    description:
+      "A plain iron ring for those who finish their contracts. +5 attack, +5 strength, +4 defence when worn.",
+    cost: 50,
+    itemId: "slayer_signet",
+  },
+];
+
+export type MasteryPerkDef = {
+  level: number;
+  name: string;
+  description: string;
+  xpMultiplier: number;
+  intervalMultiplier: number;
+  masteryMultiplier: number;
+  dropMultiplier: number;
+};
+
+export const MASTERY_PERKS: MasteryPerkDef[] = [
+  {
+    level: 10,
+    name: "Steady Practice",
+    description: "+2% skill XP",
+    xpMultiplier: 1.02,
+    intervalMultiplier: 1,
+    masteryMultiplier: 1,
+    dropMultiplier: 1,
+  },
+  {
+    level: 25,
+    name: "Quick Hands",
+    description: "+3% action speed",
+    xpMultiplier: 1,
+    intervalMultiplier: 0.97,
+    masteryMultiplier: 1,
+    dropMultiplier: 1,
+  },
+  {
+    level: 50,
+    name: "Deep Focus",
+    description: "+5% mastery XP",
+    xpMultiplier: 1,
+    intervalMultiplier: 1,
+    masteryMultiplier: 1.05,
+    dropMultiplier: 1,
+  },
+  {
+    level: 75,
+    name: "Keen Eye",
+    description: "+10% rare drop chance",
+    xpMultiplier: 1,
+    intervalMultiplier: 1,
+    masteryMultiplier: 1,
+    dropMultiplier: 1.1,
+  },
+  {
+    level: 99,
+    name: "Valley Master",
+    description: "+5% XP and +5% action speed",
+    xpMultiplier: 1.05,
+    intervalMultiplier: 0.95,
+    masteryMultiplier: 1,
+    dropMultiplier: 1,
+  },
+];
 
 export const ACTION_LIST: ActionDef[] = Object.values(ACTIONS).sort(
   (a, b) => a.level - b.level || a.durationMs - b.durationMs,

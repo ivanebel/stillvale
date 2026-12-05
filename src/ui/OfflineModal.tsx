@@ -1,4 +1,13 @@
-import { AlertTriangle, Egg, Moon, Sparkles, Sprout, Swords, TrendingUp } from "lucide-react";
+import {
+  AlertTriangle,
+  Coins,
+  Egg,
+  Moon,
+  Sparkles,
+  Sprout,
+  Swords,
+  TrendingUp,
+} from "lucide-react";
 import { ITEMS, SKILLS } from "../engine/content";
 import { formatLongDuration, formatNumber } from "../engine/formulas";
 import type { ItemId, OfflineActionReport } from "../engine/types";
@@ -15,6 +24,9 @@ export function OfflineModal() {
   const actionXp = report.actions.reduce((sum, action) => sum + action.xpGained, 0);
   const combat = report.combat;
   const totalXp = actionXp + report.ranchXp + (combat?.xpGained ?? 0);
+  const totalGp =
+    report.actions.reduce((sum, action) => sum + action.gpGained, 0) +
+    (combat?.gpGained ?? 0);
   const actionItems = report.actions.reduce(
     (sum, action) => sum + totalItemsIn(action),
     0,
@@ -87,6 +99,11 @@ export function OfflineModal() {
           <Sparkles size={14} />
           <span>Items gained</span>
           <strong>{formatNumber(totalItems)}</strong>
+        </div>
+        <div>
+          <Coins size={14} />
+          <span>GP gained</span>
+          <strong>{formatNumber(totalGp)}</strong>
         </div>
       </div>
 
@@ -212,6 +229,7 @@ function OfflineActionRow({ action }: { action: OfflineActionReport }) {
         <span className="offline-action-meta">
           {SKILLS[action.skillId].name} · {formatNumber(action.cycles)} cycles ·{" "}
           {formatNumber(action.xpGained)} XP
+          {action.gpGained > 0 ? ` · ${formatNumber(action.gpGained)} GP` : ""}
         </span>
       </div>
       {items.length > 0 ? (

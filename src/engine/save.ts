@@ -9,11 +9,16 @@ import {
   MONSTERS,
   RANCH_PENS,
   SKILL_ORDER,
+  SLAYER_REWARDS,
   UPGRADES,
   UPGRADES_BY_SKILL,
   UPGRADE_LIST,
 } from "./content";
-import { createInitialGame, simulateOffline } from "./engine";
+import {
+  createInitialGame,
+  getPrayerMaxPoints,
+  simulateOffline,
+} from "./engine";
 import { MAX_LEVEL, XP_TABLE } from "./formulas";
 import type {
   ActivityState,
@@ -26,13 +31,18 @@ import type {
   MonsterId,
   OfflineReport,
   Pen,
+  PrayerId,
+  PrayerState,
   SkillId,
+  SlayerRewardId,
+  SlayerTask,
   UpgradeId,
 } from "./types";
 
-export const SAVE_KEY = "stillvale.save.v5";
+export const SAVE_KEY = "stillvale.save.v6";
 export const BACKUP_KEYS = [`${SAVE_KEY}.bak1`, `${SAVE_KEY}.bak2`] as const;
 export const LEGACY_SAVE_KEYS = [
+  "stillvale.save.v5",
   "stillvale.save.v4",
   "stillvale.save.v3",
   "stillvale.save.v2",
@@ -126,8 +136,38 @@ function readActivity(value: unknown): ActivityState | null {
   };
 }
 
-function readCombat(value: unknown): CombatState | null {
+function readPrayer(value: unknown): PrayerState {
+  if (!isRecord(value)) return { points: 0, active: "none" };
+  const active: PrayerId =
+    value.active === "accuracy" ||
+    value.active === "strength" ||
+    value.active === "defence" ||
+    value.active === "protection"
+      ? value.active
+      : "none";
+  return {
+    points: Math.max(0, finiteNumber(value.points, 0)),
+    active,
+  };
+}
+
+function readSlayerTask(value: unknown): SlayerTask | null {
   if (!isRecord(value)) return null;
+  const monsterId = value.monsterId;
+  if (typeof monsterId !== "string" || !(monsterId in MONSTERS)) return null;
+  const remaining = Math.max(0, Math.floor(finiteNumber(value.remaining, 0)));
+  const total = Math.max(remaining, Math.floor(finiteNumber(value.total, remaining)));
+  if (remaining <= 0) return null;
+  return {
+    monsterId: monsterId as MonsterId,
+    remaining,
+    total,
+    rewardXp: Math.max(0, finiteNumber(value.rewardXp, 0)),
+    points: Math.max(0, finiteNumber(value.points, 0)),
+  };
+}
+
+function readCombat(value: unknown): CombatState | null {  if (!isRecord(value)) return null;
   const monsterId = value.monsterId;
   const areaId = value.areaId;
   if (typeof monsterId !== "string" || !(monsterId in MONSTERS)) return null;
@@ -161,6 +201,7 @@ function readCombat(value: unknown): CombatState | null {
     monsterHp: Math.max(0, finiteNumber(value.monsterHp, 1)),
     playerTimerMs: Math.max(0, finiteNumber(value.playerTimerMs, 0)),
     monsterTimerMs: Math.max(0, finiteNumber(value.monsterTimerMs, 0)),
+    prayerDrainMs: Math.max(0, finiteNumber(value.prayerDrainMs, 0)),
     style,
     foodItem,
     autoEatPercent: Math.max(
@@ -176,12 +217,13 @@ function readCombat(value: unknown): CombatState | null {
 }
 
 /**
- * Accepts v1–v5 saves.
+ * Accepts v1–v6 saves.
  *
  * v1 → v2 added the six-skill roster and per-skill equipment.
  * v2 → v3 adds the activity slot array, farming plots, pens, and queues.
  * v3 → v4 adds combat, equipment, and the combat skill roster.
  * v4 → v5 adds mastery and the collection journal.
+ * v5 → v6 adds thieving, runecrafting, prayer, slayer, and their state.
  */
 export function deserializeGame(json: string): GameState | null {
   let parsed: unknown;
@@ -193,7 +235,14 @@ export function deserializeGame(json: string): GameState | null {
 
   if (!isRecord(parsed)) return null;
   const version = parsed.version;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5) {
+  if (
+    version !== 1 &&
+    version !== 2 &&
+    version !== 3 &&
+    version !== 4 &&
+    version !== 5 &&
+    version !== 6
+  ) {
     return null;
   }
   if (!isRecord(parsed.player)) return null;
@@ -345,6 +394,29 @@ export function deserializeGame(json: string): GameState | null {
     version >= 4 && isRecord(player.combat)
       ? readCombat(player.combat)
       : null;
+
+  const prayer = readPrayer(player.prayer);
+  prayer.points = Math.min(getPrayerMaxPoints(state), prayer.points);
+  if (prayer.points <= 0) prayer.active = "none";
+  state.player.prayer = prayer;
+  state.player.slayerTask = readSlayerTask(player.slayerTask);
+  state.player.slayerPoints = Math.max(
+    0,
+    Math.floor(finiteNumber(player.slayerPoints, 0)),
+  );
+  const slayerRewards: SlayerRewardId[] = [];
+  if (Array.isArray(player.slayerRewards)) {
+    for (const rewardId of player.slayerRewards) {
+      if (
+        typeof rewardId === "string" &&
+        SLAYER_REWARDS.some((reward) => reward.id === rewardId) &&
+        !slayerRewards.includes(rewardId as SlayerRewardId)
+      ) {
+        slayerRewards.push(rewardId as SlayerRewardId);
+      }
+    }
+  }
+  state.player.slayerRewards = slayerRewards;
 
   state.player.mastery = {};
   if (isRecord(player.mastery)) {

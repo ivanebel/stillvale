@@ -16,6 +16,8 @@ import {
   ACTIONS,
   ACTIONS_BY_SKILL,
   ITEMS,
+  MASTERY_PERKS,
+  PRAYERS,
   SKILLS,
   UPGRADES,
   UPGRADES_BY_SKILL,
@@ -29,6 +31,7 @@ import {
   getMasteryXp,
   getMasteryXpMultiplier,
   getNextUpgrade,
+  getPrayerMaxPoints,
   getSkillLevel,
   getSkillXp,
   getUpgradeStatus,
@@ -42,6 +45,8 @@ import {
   getActionDuration,
   getEquippedTool,
   getLevelProgress,
+  getMasteryPoolBonuses,
+  getMasteryPoolLevel,
 } from "../engine/formulas";
 import type { ActionId, GameState, ItemId, SkillId, UpgradeId } from "../engine/types";
 import { useGameStore } from "../store/gameStore";
@@ -248,6 +253,8 @@ function ActionsTab({
 
   return (
     <>
+      {skillId === "prayer" ? <PrayerSummary state={state} /> : null}
+
       <div className="meta-grid">
         <div className="meta-box">
           <span className="meta-label">{isArtisan ? "Recipes unlocked" : "Actions unlocked"}</span>
@@ -366,7 +373,7 @@ function ActionsTab({
                     <RecipeCell entries={action.inputs} emptyLabel="—" />
                   </td>
                   <td>
-                    <RecipeCell entries={action.outputs} emptyLabel="—" />
+                    <ActionYield action={action} />
                   </td>
                   <td className="num col-rate">{formatNumber(getXpPerHour(state, action))}</td>
                   <td className="col-control">
@@ -412,6 +419,63 @@ function ActionsTab({
         </span>
       </div>
     </>
+  );
+}
+
+function PrayerSummary({ state }: { state: GameState }) {
+  const prayer = state.player.prayer;
+  const active = PRAYERS.find((entry) => entry.id === prayer.active);
+  const max = getPrayerMaxPoints(state);
+  return (
+    <div className="prayer-summary">
+      <div>
+        <span className="meta-label">Prayer points</span>
+        <strong>
+          {formatNumber(prayer.points)} / {formatNumber(max)}
+        </strong>
+      </div>
+      <div>
+        <span className="meta-label">Active prayer</span>
+        <strong>{active ? active.name : "None"}</strong>
+      </div>
+      <div className="prayer-summary-copy">
+        <span>{active ? active.effect : "Offer bones to fill your prayer points."}</span>
+        <small>
+          Set an active prayer in the Combat panel. Points drain only while fighting.
+        </small>
+      </div>
+    </div>
+  );
+}
+
+function ActionYield({ action }: { action: ActionDef }) {
+  const hasYield =
+    action.outputs.length > 0 || action.gp > 0 || action.prayerPoints > 0;
+  if (!hasYield) return <span className="muted-dash">—</span>;
+
+  return (
+    <div className="recipe-cell">
+      {action.outputs.map((entry) => (
+        <span key={entry.itemId} className="yield-item">
+          <ItemIcon itemId={entry.itemId} size="sm" />
+          <span>
+            {ITEMS[entry.itemId].name} ×{entry.quantity}
+          </span>
+        </span>
+      ))}
+      {action.gp > 0 ? (
+        <span className="yield-item">
+          <Coins size={12} />
+          <span>{formatNumber(action.gp)} GP</span>
+        </span>
+      ) : null}
+      {action.prayerPoints > 0 ? (
+        <span className="yield-item">
+          <Sparkles size={12} />
+          <span>+{action.prayerPoints} prayer</span>
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -614,8 +678,10 @@ function MasteryTab({
   actions: ActionDef[];
   level: number;
 }) {
-  const skill = SKILLS[skillId];
   const poolXp = getMasteryPoolXp(state, skillId);
+  const poolLevel = getMasteryPoolLevel(poolXp);
+  const poolBonuses = getMasteryPoolBonuses(poolXp);
+  const nextPerk = MASTERY_PERKS.find((perk) => perk.level > poolLevel);
   const mastered = actions.filter(
     (action) => getMasteryLevel(state, action.id) >= 99,
   ).length;
@@ -625,8 +691,8 @@ function MasteryTab({
       <div className="meta-grid">
         <div className="meta-box">
           <span className="meta-label">Mastery pool</span>
-          <strong>{formatNumber(poolXp)} XP</strong>
-          <span className="meta-sub">Shared by every {skill.name.toLowerCase()} action</span>
+          <strong>M{poolLevel}</strong>
+          <span className="meta-sub">{formatNumber(poolXp)} total pool XP</span>
         </div>
         <div className="meta-box">
           <span className="meta-label">Actions mastered</span>
@@ -636,15 +702,45 @@ function MasteryTab({
           <span className="meta-sub">Mastery 99 on an individual action</span>
         </div>
         <div className="meta-box">
-          <span className="meta-label">Mastery effect</span>
-          <strong>+0.2% XP / level</strong>
-          <span className="meta-sub">Up to +19.6% XP at mastery 99</span>
+          <span className="meta-label">Pool bonuses</span>
+          <strong>
+            +{formatPercent((poolBonuses.xpMultiplier - 1) * 100, 0)} XP
+          </strong>
+          <span className="meta-sub">
+            +{formatPercent((1 - poolBonuses.intervalMultiplier) * 100, 0)} speed ·{" "}
+            +{formatPercent((poolBonuses.dropMultiplier - 1) * 100, 0)} drops
+          </span>
         </div>
         <div className="meta-box">
-          <span className="meta-label">How it grows</span>
-          <strong>Use the action</strong>
-          <span className="meta-sub">Every completed cycle grants mastery XP</span>
+          <span className="meta-label">Next pool perk</span>
+          <strong>{nextPerk ? nextPerk.name : "All perks unlocked"}</strong>
+          <span className="meta-sub">
+            {nextPerk
+              ? `Mastery pool ${nextPerk.level} · ${nextPerk.description}`
+              : "The pool has given everything it has"}
+          </span>
         </div>
+      </div>
+
+      <div className="mastery-perks">
+        {MASTERY_PERKS.map((perk) => {
+          const unlocked = poolLevel >= perk.level;
+          return (
+            <div
+              key={perk.level}
+              className={`mastery-perk${unlocked ? " is-unlocked" : ""}`}
+            >
+              <span className="pill pill--muted">M{perk.level}</span>
+              <div>
+                <strong>{perk.name}</strong>
+                <span>{perk.description}</span>
+              </div>
+              <span className="mastery-perk-state">
+                {unlocked ? "Active" : "Locked"}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       <div className="mastery-grid">

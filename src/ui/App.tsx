@@ -12,6 +12,7 @@ import { RanchingView } from "./RanchingView";
 import { SettingsModal } from "./SettingsModal";
 import { Sidebar } from "./Sidebar";
 import { SkillView } from "./SkillView";
+import { SlayerView } from "./SlayerView";
 import { TopBar } from "./TopBar";
 import { COMBAT_SKILL_IDS } from "../engine/content";
 
@@ -78,6 +79,8 @@ export function App() {
           <RanchingView />
         ) : view === "journal" ? (
           <JournalView />
+        ) : view === "slayer" ? (
+          <SlayerView />
         ) : COMBAT_SKILL_IDS.includes(view as (typeof COMBAT_SKILL_IDS)[number]) ? (
           <CombatView />
         ) : (

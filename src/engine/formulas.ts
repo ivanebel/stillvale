@@ -1,4 +1,4 @@
-import { UPGRADES, type ActionDef, type UpgradeDef } from "./content";
+import { MASTERY_PERKS, UPGRADES, type ActionDef, type UpgradeDef } from "./content";
 import type { GameState, SkillId, UpgradeId } from "./types";
 
 export const MAX_LEVEL = 99;
@@ -88,10 +88,48 @@ export function getIntervalMultiplier(
 }
 
 export function getActionDuration(state: GameState, action: ActionDef): number {
+  const mastery = getMasteryPoolBonuses(
+    state.player.masteryPool?.[action.skillId] ?? 0,
+  );
   const duration = Math.round(
-    action.durationMs * getIntervalMultiplier(state, action.skillId),
+    action.durationMs *
+      getIntervalMultiplier(state, action.skillId) *
+      mastery.intervalMultiplier,
   );
   return Math.max(250, duration);
+}
+
+export type MasteryPoolBonuses = {
+  level: number;
+  xpMultiplier: number;
+  intervalMultiplier: number;
+  masteryMultiplier: number;
+  dropMultiplier: number;
+};
+
+export function getMasteryPoolLevel(poolXp: number): number {
+  return levelForXp(Math.max(0, poolXp));
+}
+
+export function getMasteryPoolBonuses(poolXp: number): MasteryPoolBonuses {
+  const level = getMasteryPoolLevel(poolXp);
+  const bonuses: MasteryPoolBonuses = {
+    level,
+    xpMultiplier: 1,
+    intervalMultiplier: 1,
+    masteryMultiplier: 1,
+    dropMultiplier: 1,
+  };
+
+  for (const perk of MASTERY_PERKS) {
+    if (level < perk.level) break;
+    bonuses.xpMultiplier *= perk.xpMultiplier;
+    bonuses.intervalMultiplier *= perk.intervalMultiplier;
+    bonuses.masteryMultiplier *= perk.masteryMultiplier;
+    bonuses.dropMultiplier *= perk.dropMultiplier;
+  }
+
+  return bonuses;
 }
 
 export function getUpgradeById(id: UpgradeId): UpgradeDef {

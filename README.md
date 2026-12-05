@@ -2,7 +2,7 @@
 
 A calm, browser-based idle RPG about growing a quiet valley one skill at a time.
 
-**Phase 5 — a wider world, mastery, and the collection journal.**
+**Phase 6 — new skills, deeper areas, and mastery perks.**
 
 Stillvale is inspired by the shape of Melvor Idle: dense dashboard UI, active skill slots, levels and XP, a bank, upgrades, and progress that continues while you are away. All setting, names, text, and data in this build are original.
 
@@ -10,14 +10,14 @@ Stillvale is inspired by the shape of Melvor Idle: dense dashboard UI, active sk
 
 ## What is in this build
 
-### Eighteen live skills
+### Twenty-two live skills
 
 | Category | Skills |
 |---|---|
-| **Gathering** | Woodcutting, Mining, Fishing, Hunting, Foraging |
-| **Artisan** | Woodworking, Smithing, Crafting, Cooking, Alchemy |
+| **Gathering** | Woodcutting, Mining, Fishing, Hunting, Foraging, Thieving |
+| **Artisan** | Woodworking, Smithing, Crafting, Cooking, Alchemy, Runecrafting |
 | **Passive** | Farming, Ranching |
-| **Combat** | Attack, Strength, Defence, Hitpoints, Ranged, Magic |
+| **Combat** | Attack, Strength, Defence, Hitpoints, Ranged, Magic, Prayer, Slayer |
 
 ### The economy chain
 
@@ -32,11 +32,15 @@ Mining ──> Smithing ──> bars, weapons, armor, rings
 
 Hunting ──> Crafting ──> leather, leather armor
 Foraging ──> Alchemy ──> potions, arcane runes
+Mining ──> Runecrafting ──> elemental and arcane runes
+Thieving ──> GP, cloth, rings, and rare trinkets
 Fishing  ──> Cooking ──> meals
 Farming  ──> Cooking ──> bread, stew, pie
       └───> Ranching ──> eggs, milk, wool, feed
 Crafting ──> arrows ──> Ranged combat
 Alchemy  ──> runes  ──> Magic combat
+Combat ──> bones ──> Prayer offerings ──> combat blessings
+Combat ──> Slayer contracts ──> points ──> Slayer Signet
 ```
 
 ### Active skills and focus slots
@@ -58,6 +62,8 @@ Alchemy  ──> runes  ──> Magic combat
 
 - **The Old Meadow**: Field Rat, Wild Chicken, Stray Cow, Goblin Scavenger.
 - **Rat Warren**: a three-wave dungeon ending with the Goblin Chief.
+- **Whispering Fen**: Bog Lurkers, Fen Witches, and Drowned Knights, plus the **Sunken Chapel** dungeon.
+- **Emberfall**: Ash Golems, Cinder Wyrms, and the Ember Knight, plus the **Emberdeep** dungeon.
 - Five combat styles:
   - Accurate → Attack XP
   - Aggressive → Strength XP
@@ -66,10 +72,51 @@ Alchemy  ──> runes  ──> Magic combat
   - Magic → Magic XP, consumes arcane runes
 - Damage also trains Hitpoints.
 - Equipment slots: weapon, body, ring.
-- Bows and staves require ammunition. Arrows are crafted; runes are made with Alchemy.
+- Bows and staves require ammunition. Arrows are crafted; runes are made with Alchemy or Runecrafting.
 - Choose food and an auto-eat threshold. Food is consumed automatically when HP is low.
 - Death stops combat, returns you to the village, and **loses no items**.
 - Offline combat reports kills, damage, XP, GP, loot, deaths, and dungeon completion.
+
+### Prayer
+
+- Prayer is trained by **meditating** or offering bones at a shrine.
+- Offerings restore **prayer points**; the maximum grows with your Prayer level.
+- Activate one blessing in the **Combat → Prayer** tab:
+  - **Steady Hand** — +10% accuracy
+  - **Iron Resolve** — +10% max hit
+  - **Still Water** — +10% evasion
+  - **Hearth Ward** — +10% damage reduction
+- Prayers drain **1 point every 8 seconds** while combat is running and end automatically at zero.
+- Bones, big bones, and dragon bones come from combat and feed the Prayer chain.
+
+### Slayer
+
+- The **Slayer** panel offers contracts for unlocked monsters.
+- Each contract lists a kill count, bonus XP, and Slayer points.
+- Kills of the assigned target grant **+20% combat XP**, plus Slayer XP per kill.
+- Completing a contract pays bonus Slayer XP and points.
+- Spend points on the **Slayer Signet**, a ring with +5 attack, +5 strength, and +4 defence.
+- Contracts keep progressing in offline combat.
+
+### Runecrafting and Thieving
+
+- **Runecrafting** turns rune essence and stone into air, water, earth, fire, nature, cosmic, and arcane runes.
+- Rune essence comes from the **Rune Essence Seam** mining action and from fen and ember monsters.
+- **Thieving** actions pay GP directly, with rare stolen items and a five-step tool ladder.
+
+### Mastery pool perks
+
+The per-skill mastery pool now unlocks automatic perks:
+
+| Pool level | Perk |
+|---|---|
+| 10 | +2% skill XP |
+| 25 | +3% action speed |
+| 50 | +5% mastery XP |
+| 75 | +10% rare drop chance |
+| 99 | +5% XP and +5% action speed |
+
+Perks apply online and offline and are shown in each skill's **Mastery** tab.
 
 ### Mastery
 
@@ -84,28 +131,28 @@ Every skilling action has its own **mastery level 1–99**:
 
 The **Journal** records:
 
-- **107 items** discovered, with silhouettes for unknown entries
-- **5 monsters** encountered
+- **119 items** discovered, with silhouettes for unknown entries
+- **11 monsters** encountered
 - Item category, value, healing, and descriptions
 - Monster stats and drop tables
 - Collection progress with no time limits
 
 ### Content and systems
 
-- **18 skills**
-- **86 actions and recipes**
-- **107 item types**
-- **30 skilling upgrades**
-- **5 monsters** across **2 combat areas**
+- **22 skills**
+- **103 actions and recipes**
+- **119 item types**
+- **42 skilling upgrades**
+- **11 monsters** across **4 combat areas**
 - **Bank** with 150 slots, search, filters, sell controls, and "used in" hints
 - **Level 1–99** on the shared 13,034,431 XP curve
-- **Offline progress** capped at 24 hours with multi-slot, passive, combat, and mastery summaries
-- **v5 save format** with automatic migration from v1–v4 saves
+- **Offline progress** capped at 24 hours with multi-slot, passive, combat, mastery, and GP summaries
+- **v6 save format** with automatic migration from v1–v5 saves
 - **Responsive dashboard UI**
 - **Lofi music player** in the top bar with a local, CC0 playlist
-- **52 engine tests** and a headless balance simulator
+- **59 engine tests** and a headless balance simulator
 
-Not in this phase: Runecrafting, Thieving, Astrology, Agility, Summoning, Township, Cartography, Archaeology, Prayer, and Slayer.
+Not in this phase: Astrology, Agility, Summoning, Township, Cartography, and Archaeology.
 
 ---
 
@@ -218,10 +265,10 @@ The game is local-first. Add accounts or cloud saves only after the single-playe
 ```
 src/
   engine/
-    content.ts      # 18 skills, 86 actions, 107 items, 30 upgrades, monsters, crops, animals
+    content.ts      # 22 skills, 103 actions, 119 items, 42 upgrades, monsters, crops, animals
     engine.ts       # game state, slots, queues, passives, combat, mastery, offline simulation
     formulas.ts     # XP curve, level lookup, formatting, equipment
-    save.ts         # v1–v5 validation, migration, backups
+    save.ts         # v1–v6 validation, migration, backups
     types.ts        # shared engine types
   content/
     music.ts        # lofi playlist manifest and source paths
@@ -237,6 +284,7 @@ src/
     FarmingView.tsx
     RanchingView.tsx
     CombatView.tsx
+    SlayerView.tsx
     JournalView.tsx
     ActivityPanel.tsx
     LogPanel.tsx
@@ -251,7 +299,7 @@ scripts/
   simulate.ts
 ```
 
-The engine has no React imports and no DOM access. The UI sends commands and reads snapshots. Save data stores raw XP, inventory, equipment, activity slots, plots, pens, queues, combat state, mastery, and collection discoveries.
+The engine has no React imports and no DOM access. The UI sends commands and reads snapshots. Save data stores raw XP, inventory, equipment, activity slots, plots, pens, queues, combat state, prayer points, Slayer contracts, mastery, and collection discoveries.
 
 See [PLAN.md](./PLAN.md) for the wider skill roster, roadmap, and risks.
 
@@ -261,6 +309,8 @@ See [PLAN.md](./PLAN.md) for the wider skill roster, roadmap, and risks.
 
 - Click a skill in the left sidebar to open it.
 - Attack, Strength, Defence, Hitpoints, Ranged, and Magic open the **Combat** panel.
+- **Prayer** opens its offerings; activate blessings in **Combat → Prayer**.
+- **Slayer** opens the contract and reward panel.
 - Start active skills from the Actions/Recipes table or the slot quick-start buttons.
 - Use **Repeat** and **Queue** on each active slot.
 - Farming and Ranching have their own plots/pens panels.
@@ -276,8 +326,8 @@ See [PLAN.md](./PLAN.md) for the wider skill roster, roadmap, and risks.
 
 ## Save data
 
-- Current key: `stillvale.save.v5` in localStorage.
-- v1, v2, v3, and v4 saves migrate automatically on first load.
+- Current key: `stillvale.save.v6` in localStorage.
+- v1–v5 saves migrate automatically on first load.
 - Two rotating backups are kept for the current save.
 - On load, the game validates the save, clamps impossible values, and simulates offline time.
 - Offline progress is immediately re-saved after the welcome-back report so a quick refresh cannot double the rewards.

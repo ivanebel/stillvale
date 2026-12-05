@@ -2257,6 +2257,234 @@ h2 {
   font-size: 9.5px;
 }
 
+.combat-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(201, 106, 90, 0.25);
+  border-radius: 8px;
+  background: rgba(201, 106, 90, 0.05);
+}
+
+.combat-task > svg {
+  color: var(--red);
+  flex: 0 0 auto;
+}
+
+.combat-task > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.combat-task strong {
+  font-size: 11px;
+}
+
+.combat-task span {
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.dungeon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.prayer-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prayer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 10px;
+}
+
+.prayer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.prayer-card.is-active {
+  border-color: rgba(216, 199, 154, 0.5);
+  background: rgba(216, 199, 154, 0.06);
+}
+
+.prayer-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prayer-card-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.prayer-card-head strong {
+  font-size: 12px;
+}
+
+.prayer-card-head span {
+  color: var(--accent);
+  font-size: 9.5px;
+}
+
+.prayer-card p {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.prayer-card .btn {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.monster-card.is-locked {
+  opacity: 0.6;
+}
+
+.slayer-task {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid rgba(201, 106, 90, 0.24);
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(201, 106, 90, 0.06), transparent);
+}
+
+.slayer-task.is-empty {
+  border-color: var(--border-soft);
+  background: rgba(255, 255, 255, 0.016);
+}
+
+.slayer-task-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slayer-task-head > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.slayer-task-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.slayer-task-head h3 span {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.slayer-task-head > div > span {
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.slayer-task-mark {
+  color: var(--red);
+  opacity: 0.55;
+}
+
+.slayer-task-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.slayer-task-progress > div {
+  display: flex;
+  justify-content: space-between;
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.slayer-task-progress strong {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+}
+
+.slayer-task-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.slayer-reward {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(201, 106, 90, 0.22);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.slayer-reward-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.slayer-reward-copy > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.slayer-reward-copy strong {
+  font-size: 12px;
+}
+
+.slayer-reward-copy span {
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.slayer-reward-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.slayer-reward-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.slayer-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+}
+
 .dungeon-card {
   border: 1px solid rgba(215, 165, 90, 0.2);
   border-radius: 10px;
@@ -2725,6 +2953,89 @@ h2 {
   color: var(--faint);
   font-size: 9px;
   font-family: var(--font-mono);
+}
+
+.prayer-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 11px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: rgba(216, 199, 154, 0.04);
+}
+
+.prayer-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 90px;
+}
+
+.prayer-summary strong {
+  font-size: 12px;
+}
+
+.prayer-summary-copy {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.prayer-summary-copy small {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.mastery-perks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mastery-perk {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.014);
+  opacity: 0.62;
+}
+
+.mastery-perk.is-unlocked {
+  opacity: 1;
+  border-color: rgba(215, 165, 90, 0.28);
+  background: rgba(215, 165, 90, 0.05);
+}
+
+.mastery-perk > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mastery-perk strong {
+  font-size: 10px;
+}
+
+.mastery-perk span {
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.mastery-perk-state {
+  margin-top: auto;
+  color: var(--accent) !important;
+  font-family: var(--font-mono);
+  font-size: 8px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .journal-progress {
@@ -3443,7 +3754,7 @@ h2 {
 
 .offline-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 7px;
   margin-bottom: 14px;
 }
@@ -3879,6 +4190,10 @@ h2 {
   .actions-table td.col-rate {
     display: none;
   }
+
+  .mastery-perks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 860px) {
@@ -3886,6 +4201,23 @@ h2 {
     height: auto;
     min-height: 100vh;
     overflow: auto;
+  }
+
+  .mastery-perks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prayer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prayer-summary {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .slayer-reward {
+    flex-wrap: wrap;
   }
 
   .topbar {
@@ -4104,6 +4436,10 @@ h2 {
   }
 
   .offline-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .mastery-perks {
     grid-template-columns: 1fr;
   }
 

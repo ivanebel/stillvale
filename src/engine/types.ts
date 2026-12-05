@@ -4,11 +4,13 @@ export type SkillId =
   | "fishing"
   | "hunting"
   | "foraging"
+  | "thieving"
   | "woodworking"
   | "smithing"
   | "crafting"
   | "cooking"
   | "alchemy"
+  | "runecrafting"
   | "farming"
   | "ranching"
   | "attack"
@@ -16,7 +18,9 @@ export type SkillId =
   | "defence"
   | "hitpoints"
   | "ranged"
-  | "magic";
+  | "magic"
+  | "prayer"
+  | "slayer";
 
 export type CombatSkillId =
   | "attack"
@@ -32,9 +36,31 @@ export type CombatStyle =
   | "ranged"
   | "magic";
 export type EquipmentSlot = "weapon" | "body" | "ring";
-export type MonsterId = "rat" | "chicken" | "cow" | "goblin" | "goblin_chief";
-export type AreaId = "old_meadow" | "rat_warren";
-export type DungeonId = "rat_warren";
+export type MonsterId =
+  | "rat"
+  | "chicken"
+  | "cow"
+  | "goblin"
+  | "goblin_chief"
+  | "bog_lurker"
+  | "fen_witch"
+  | "drowned_knight"
+  | "ash_golem"
+  | "cinder_wyrm"
+  | "ember_knight";
+export type AreaId =
+  | "old_meadow"
+  | "rat_warren"
+  | "whispering_fen"
+  | "emberfall";
+export type DungeonId = "rat_warren" | "sunken_chapel" | "emberdeep";
+export type PrayerId =
+  | "none"
+  | "accuracy"
+  | "strength"
+  | "defence"
+  | "protection";
+export type SlayerRewardId = "slayer_signet";
 
 export type ItemId =
   // Woodcutting
@@ -160,7 +186,22 @@ export type ItemId =
   | "healing_potion"
   | "greater_healing_potion"
   | "moon_tonic"
-  | "arcane_rune";
+  | "arcane_rune"
+  // Runecrafting
+  | "rune_essence"
+  | "air_rune"
+  | "water_rune"
+  | "earth_rune"
+  | "fire_rune"
+  | "nature_rune"
+  | "cosmic_rune"
+  // Prayer
+  | "big_bones"
+  | "dragon_bones"
+  // Phase 6 trinkets and rewards
+  | "fen_lantern"
+  | "ember_core"
+  | "slayer_signet";
 
 export type ActionId =
   // Woodcutting
@@ -180,6 +221,7 @@ export type ActionId =
   | "gold_vein"
   | "mithril_vein"
   | "runite_vein"
+  | "mine_rune_essence"
   // Fishing
   | "shallow_pool"
   | "river_bend"
@@ -260,7 +302,26 @@ export type ActionId =
   | "brew_healing_potion"
   | "brew_greater_healing"
   | "brew_moon_tonic"
-  | "enchant_runes";
+  | "enchant_runes"
+  // Runecrafting
+  | "craft_air_runes"
+  | "craft_water_runes"
+  | "craft_earth_runes"
+  | "craft_fire_runes"
+  | "craft_nature_runes"
+  | "craft_cosmic_runes"
+  | "craft_arcane_runes"
+  // Thieving
+  | "pick_market_pockets"
+  | "pick_locked_stalls"
+  | "pick_manor_windows"
+  | "pick_guild_vault"
+  | "pick_silent_ledger"
+  // Prayer
+  | "meditate"
+  | "bury_bones"
+  | "offer_big_bones"
+  | "offer_dragon_bones";
 
 export type UpgradeId =
   // Woodcutting
@@ -298,7 +359,22 @@ export type UpgradeId =
   | "stone_hearth"
   | "brick_oven"
   | "iron_stove"
-  | "runite_stove";
+  | "runite_stove"
+  // Runecrafting
+  | "air_altar"
+  | "water_altar"
+  | "earth_altar"
+  | "fire_altar"
+  | "cosmic_altar"
+  // Thieving
+  | "cloth_gloves"
+  | "lockpicks"
+  | "silent_boots"
+  | "shadow_cloak"
+  // Prayer
+  | "small_shrine"
+  | "stone_shrine"
+  | "moon_shrine";
 
 export type CropId = "potato" | "wheat" | "carrot" | "pumpkin";
 export type AnimalId = "chicken" | "cow" | "sheep";
@@ -341,6 +417,19 @@ export type CollectionState = {
   monsters: MonsterId[];
 };
 
+export type PrayerState = {
+  points: number;
+  active: PrayerId;
+};
+
+export type SlayerTask = {
+  monsterId: MonsterId;
+  remaining: number;
+  total: number;
+  rewardXp: number;
+  points: number;
+};
+
 export type CombatState = {
   monsterId: MonsterId;
   areaId: AreaId;
@@ -351,6 +440,7 @@ export type CombatState = {
   monsterHp: number;
   playerTimerMs: number;
   monsterTimerMs: number;
+  prayerDrainMs: number;
   style: CombatStyle;
   foodItem: ItemId | null;
   autoEatPercent: number;
@@ -398,6 +488,10 @@ export type PlayerState = {
   pens: Pen[];
   equipment: EquipmentState;
   combat: CombatState | null;
+  prayer: PrayerState;
+  slayerTask: SlayerTask | null;
+  slayerPoints: number;
+  slayerRewards: SlayerRewardId[];
   mastery: Partial<Record<ActionId, number>>;
   masteryPool: Partial<Record<SkillId, number>>;
   collection: CollectionState;
@@ -407,7 +501,7 @@ export type PlayerState = {
 };
 
 export type GameState = {
-  version: 5;
+  version: 6;
   seed: number;
   rngState: number;
   createdAt: number;
@@ -422,6 +516,7 @@ export type OfflineActionReport = {
   cycles: number;
   xpGained: number;
   itemsGained: Partial<Record<ItemId, number>>;
+  gpGained: number;
   stoppedReason?: string;
 };
 

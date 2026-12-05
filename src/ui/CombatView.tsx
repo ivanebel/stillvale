@@ -1,5 +1,6 @@
 import {
   Check,
+  Church,
   Coins,
   HeartPulse,
   Lock,
@@ -7,6 +8,7 @@ import {
   Package,
   Play,
   Shield,
+  Skull,
   Square,
   Sword,
   Swords,
@@ -15,10 +17,12 @@ import {
 import { useState, type CSSProperties } from "react";
 import {
   AREAS,
+  AREA_LIST,
   COMBAT_SKILL_IDS,
   EQUIPMENT_STATS,
   ITEMS,
   MONSTERS,
+  PRAYERS,
   SKILLS,
   type EquipmentStats,
 } from "../engine/content";
@@ -27,6 +31,7 @@ import {
   getCombatMonster,
   getEquipmentBonuses,
   getPlayerCombatStats,
+  getPrayerMaxPoints,
   getSkillLevel,
   getSkillXp,
 } from "../engine/engine";
@@ -37,18 +42,21 @@ import {
   getLevelProgress,
 } from "../engine/formulas";
 import type {
+  AreaId,
   CombatState,
   CombatStyle,
+  DungeonId,
   EquipmentSlot,
   ItemId,
   MonsterId,
+  PrayerId,
 } from "../engine/types";
 import { useGameStore } from "../store/gameStore";
 import { GlyphIcon, ItemIcon } from "./components/ItemIcon";
 import { ProgressBar } from "./components/ProgressBar";
 import { SKILL_ICONS } from "./skillIcons";
 
-type Tab = "fight" | "equipment" | "skills";
+type Tab = "fight" | "equipment" | "prayer" | "skills";
 
 const STYLE_LABELS: Record<CombatStyle, string> = {
   accurate: "Accurate · Attack XP",
@@ -69,6 +77,7 @@ export function CombatView() {
   const startCombat = useGameStore((store) => store.startCombat);
   const stopCombat = useGameStore((store) => store.stopCombat);
   const updateCombatSettings = useGameStore((store) => store.updateCombatSettings);
+  const setPrayer = useGameStore((store) => store.setPrayer);
   const equip = useGameStore((store) => store.equip);
   const unequip = useGameStore((store) => store.unequip);
   const [tab, setTab] = useState<Tab>("fight");
@@ -77,6 +86,8 @@ export function CombatView() {
   const [foodChoice, setFoodChoice] = useState<ItemId | "">("");
 
   const combat = state.player.combat;
+  const prayer = state.player.prayer;
+  const slayerTask = state.player.slayerTask;
   const stats = getPlayerCombatStats(state, combat?.style ?? style);
   const foodOptions = getCombatFoodOptions(state);
   const headerTitle = combat ? AREAS[combat.areaId].name : "The Old Meadow";
@@ -177,6 +188,15 @@ export function CombatView() {
             Equipment
           </button>
           <button
+            className={`tab${tab === "prayer" ? " is-active" : ""}`}
+            onClick={() => setTab("prayer")}
+            role="tab"
+            aria-selected={tab === "prayer"}
+          >
+            Prayer
+            {prayer.active !== "none" ? <span className="tab-dot" /> : null}
+          </button>
+          <button
             className={`tab${tab === "skills" ? " is-active" : ""}`}
             onClick={() => setTab("skills")}
             role="tab"
@@ -262,53 +282,84 @@ export function CombatView() {
                 </div>
               </div>
 
-              <div className="section-head">
-                <div>
-                  <p className="eyebrow">Old Meadow</p>
-                  <h3>Choose a fight</h3>
+              {slayerTask ? (
+                <div className="combat-task">
+                  <Skull size={14} />
+                  <div>
+                    <strong>Slayer contract: {MONSTERS[slayerTask.monsterId].name}</strong>
+                    <span>
+                      {slayerTask.remaining} of {slayerTask.total} remaining ·{" "}
+                      {formatNumber(slayerTask.rewardXp)} bonus XP
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={slayerTask.total - slayerTask.remaining}
+                    max={slayerTask.total}
+                    variant="gold"
+                    label="Slayer contract progress"
+                  />
                 </div>
-                <span className="muted-label">Drops go to the bank</span>
-              </div>
+              ) : null}
 
-              <div className="monster-grid">
-                {AREAS.old_meadow.monsters.map((monsterId) => (
-                  <MonsterCard
-                    key={monsterId}
-                    monsterId={monsterId}
+              {AREA_LIST.map((area, index) => (
+                <div key={area.id}>
+                  <div
+                    className={`section-head${index > 0 ? " section-head--spaced" : ""}`}
+                  >
+                    <div>
+                      <p className="eyebrow">{area.name}</p>
+                      <h3>{index === 0 ? "Choose a fight" : `Fight in ${area.name}`}</h3>
+                    </div>
+                    <span className="muted-label">{area.description}</span>
+                  </div>
+
+                  <div className="monster-grid">
+                    {area.monsters.map((monsterId) => (
+                      <MonsterCard
+                        key={monsterId}
+                        monsterId={monsterId}
+                        disabled={slotBusy || !styleReady}
+                        onFight={() =>
+                          startCombat(
+                            area.id,
+                            monsterId,
+                            style,
+                            selectedFood || null,
+                            autoEatPercent,
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <div className="section-head section-head--spaced">
+                <div>
+                  <p className="eyebrow">Dungeons</p>
+                  <h3>Deeper paths</h3>
+                </div>
+                <span className="muted-label">Multi-wave encounters · clear for a trophy</span>
+              </div>
+              <div className="dungeon-list">
+                {AREA_LIST.filter((area) => area.dungeon).map((area) => (
+                  <DungeonCard
+                    key={area.id}
+                    areaId={area.id}
                     disabled={slotBusy || !styleReady}
-                    onFight={() =>
+                    onEnter={() =>
                       startCombat(
-                        "old_meadow",
-                        monsterId,
+                        area.id,
+                        area.dungeon?.waves[0].monsterId ?? area.monsters[0],
                         style,
                         selectedFood || null,
                         autoEatPercent,
+                        area.id as DungeonId,
                       )
                     }
                   />
                 ))}
               </div>
-
-              <div className="section-head section-head--spaced">
-                <div>
-                  <p className="eyebrow">Dungeon</p>
-                  <h3>Rat Warren</h3>
-                </div>
-                <span className="muted-label">Three waves · one boss</span>
-              </div>
-              <DungeonCard
-                disabled={slotBusy || !styleReady}
-                onEnter={() =>
-                  startCombat(
-                    "rat_warren",
-                    "rat",
-                    style,
-                    selectedFood || null,
-                    autoEatPercent,
-                    "rat_warren",
-                  )
-                }
-              />
             </>
           )
         ) : null}
@@ -320,6 +371,10 @@ export function CombatView() {
             onEquip={equip}
             onUnequip={unequip}
           />
+        ) : null}
+
+        {tab === "prayer" ? (
+          <PrayerTab state={state} onSetPrayer={setPrayer} />
         ) : null}
 
         {tab === "skills" ? <CombatSkillsTab /> : null}
@@ -447,6 +502,17 @@ function BattleCard({
             <ItemIcon itemId={ammoId} size="sm" />
             <span>
               {ITEMS[ammoId].name}: {formatNumber(ammoLeft ?? 0)}
+            </span>
+          </div>
+        ) : null}
+
+        {liveState.player.prayer.active !== "none" ? (
+          <div className="battle-ammo">
+            <Church size={12} />
+            <span>
+              {PRAYERS.find((entry) => entry.id === liveState.player.prayer.active)?.name ??
+                "Prayer"}{" "}
+              · {formatNumber(liveState.player.prayer.points)} points
             </span>
           </div>
         ) : null}
@@ -597,13 +663,16 @@ function MonsterCard({
 }
 
 function DungeonCard({
+  areaId,
   disabled,
   onEnter,
 }: {
+  areaId: AreaId;
   disabled: boolean;
   onEnter: () => void;
 }) {
-  const dungeon = AREAS.rat_warren.dungeon;
+  const area = AREAS[areaId];
+  const dungeon = area.dungeon;
   if (!dungeon) return null;
   return (
     <article className="dungeon-card">
@@ -613,10 +682,10 @@ function DungeonCard({
         </div>
         <div>
           <p className="eyebrow">Dungeon</p>
-          <h3>{AREAS.rat_warren.name}</h3>
-          <p>{AREAS.rat_warren.description}</p>
+          <h3>{area.name}</h3>
+          <p>{area.description}</p>
         </div>
-        <span className="pill pill--locked">3 waves</span>
+        <span className="pill pill--locked">{dungeon.waves.length} waves</span>
       </div>
       <div className="dungeon-waves">
         {dungeon.waves.map((wave, index) => (
@@ -644,9 +713,91 @@ function DungeonCard({
       </div>
       <button className="btn btn--primary" onClick={onEnter} disabled={disabled}>
         <Swords size={13} />
-        Enter the warren
+        Enter {area.name}
       </button>
     </article>
+  );
+}
+
+function PrayerTab({
+  state,
+  onSetPrayer,
+}: {
+  state: ReturnType<typeof useGameStore.getState>["state"];
+  onSetPrayer: (prayerId: PrayerId) => void;
+}) {
+  const prayer = state.player.prayer;
+  const max = getPrayerMaxPoints(state);
+  const active = PRAYERS.find((entry) => entry.id === prayer.active);
+
+  return (
+    <div className="prayer-layout">
+      <div className="meta-grid">
+        <div className="meta-box">
+          <span className="meta-label">Prayer points</span>
+          <strong>
+            {formatNumber(prayer.points)} <small>/ {formatNumber(max)}</small>
+          </strong>
+          <span className="meta-sub">Restored by Prayer offerings</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Active prayer</span>
+          <strong>{active ? active.name : "None"}</strong>
+          <span className="meta-sub">{active ? active.effect : "No blessing is active"}</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Drain</span>
+          <strong>1 point / 8s</strong>
+          <span className="meta-sub">Only while combat is running</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Offering</span>
+          <strong>Bones to points</strong>
+          <span className="meta-sub">Meditate if the larder is empty</span>
+        </div>
+      </div>
+
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">Blessings</p>
+          <h3>Choose a prayer</h3>
+        </div>
+        <span className="muted-label">One prayer can be active at a time</span>
+      </div>
+
+      <div className="prayer-grid">
+        {PRAYERS.map((entry) => {
+          const isActive = prayer.active === entry.id;
+          return (
+            <article
+              key={entry.id}
+              className={`prayer-card${isActive ? " is-active" : ""}`}
+            >
+              <div className="prayer-card-head">
+                <GlyphIcon glyph={entry.icon} tint={entry.tint} size="md" />
+                <div>
+                  <strong>{entry.name}</strong>
+                  <span>{entry.effect}</span>
+                </div>
+              </div>
+              <p>{entry.description}</p>
+              <button
+                className={`btn btn--sm ${isActive ? "btn--danger" : "btn--ghost"}`}
+                onClick={() => onSetPrayer(isActive ? "none" : entry.id)}
+                disabled={!isActive && prayer.points <= 0}
+              >
+                {isActive ? "End prayer" : "Activate"}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+
+      <p className="muted-copy">
+        Prayer points persist between fights. When they reach zero the active
+        prayer ends automatically. Offer bones at the shrine to refill them.
+      </p>
+    </div>
   );
 }
 

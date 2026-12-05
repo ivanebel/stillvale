@@ -1,9 +1,12 @@
 import { create } from "zustand";
 import { ACTIONS } from "../engine/content";
 import {
+  abandonSlayerTask,
+  assignSlayerTask as assignSlayerTaskState,
   buyAnimal,
   buyFeed,
   buySeed,
+  buySlayerReward as buySlayerRewardState,
   buyUpgrade,
   clearQueue,
   createInitialGame,
@@ -15,6 +18,7 @@ import {
   removeQueuedAction,
   sellItem,
   setCombatSettings,
+  setPrayer as setPrayerState,
   setRepeat,
   startActivity,
   startCombat,
@@ -35,7 +39,9 @@ import type {
   ItemId,
   MonsterId,
   OfflineReport,
+  PrayerId,
   SkillId,
+  SlayerRewardId,
   UpgradeId,
 } from "../engine/types";
 import {
@@ -94,6 +100,10 @@ type GameStore = {
     foodItem: ItemId | null,
     autoEatPercent: number,
   ) => void;
+  setPrayer: (prayerId: PrayerId) => void;
+  assignSlayerTask: (monsterId: MonsterId) => void;
+  abandonSlayerTask: () => void;
+  buySlayerReward: (rewardId: SlayerRewardId) => void;
   tick: (elapsedMs: number) => void;
   saveNow: () => void;
   dismissOffline: () => void;
@@ -318,6 +328,38 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       return;
     }
     set({ state: result.state, dirty: true });
+  },
+
+  setPrayer: (prayerId) => {
+    const result = setPrayerState(get().state, prayerId);
+    if (!result.ok) {
+      showToast(set, result.reason, "error");
+      return;
+    }
+    set({ state: result.state, dirty: true });
+  },
+
+  assignSlayerTask: (monsterId) => {
+    const result = assignSlayerTaskState(get().state, monsterId);
+    if (!result.ok) {
+      showToast(set, result.reason, "error");
+      return;
+    }
+    set({ state: result.state, dirty: true });
+  },
+
+  abandonSlayerTask: () => {
+    set({ state: abandonSlayerTask(get().state), dirty: true });
+  },
+
+  buySlayerReward: (rewardId) => {
+    const result = buySlayerRewardState(get().state, rewardId);
+    if (!result.ok) {
+      showToast(set, result.reason, "error");
+      return;
+    }
+    set({ state: result.state, dirty: true });
+    showToast(set, "Slayer reward redeemed.", "info");
   },
 
   tick: (elapsedMs) => {

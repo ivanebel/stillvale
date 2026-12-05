@@ -8,15 +8,24 @@ import {
   FARM_PLOTS,
   ITEMS,
   MONSTERS,
+  PRAYERS,
   RANCH_PENS,
   SKILLS,
   SKILL_ORDER,
+  SLAYER_REWARDS,
+  SLAYER_TARGETS,
   UPGRADES,
   UPGRADES_BY_SKILL,
   type ActionDef,
   type MonsterDef,
 } from "./content";
-import { getActionDuration, levelForXp, MAX_LEVEL, XP_TABLE } from "./formulas";
+import {
+  getActionDuration,
+  getMasteryPoolBonuses,
+  levelForXp,
+  MAX_LEVEL,
+  XP_TABLE,
+} from "./formulas";
 import type {
   ActionId,
   ActionResult,
@@ -37,8 +46,10 @@ import type {
   OfflineCombatReport,
   OfflineReport,
   Pen,
+  PrayerId,
   SkillId,
   SkillState,
+  SlayerRewardId,
   UpgradeId,
 } from "./types";
 
@@ -46,6 +57,7 @@ export const OFFLINE_CAP_MS = 24 * 60 * 60 * 1000;
 export const MAX_QUEUE = 5;
 export const ANIMAL_START_FEED = 5;
 export const FEED_COST_PER_UNIT = 6;
+export const PRAYER_DRAIN_MS = 8000;
 
 const MAX_LOG_ENTRIES = 250;
 const MAX_TICK_CYCLES = 1_000_000;
@@ -108,7 +120,7 @@ function emptyPens(): Pen[] {
 
 export function createInitialGame(now = Date.now(), seed = randomSeed()): GameState {
   const state: GameState = {
-    version: 5,
+    version: 6,
     seed,
     rngState: seed || 1,
     createdAt: now,
@@ -124,6 +136,10 @@ export function createInitialGame(now = Date.now(), seed = randomSeed()): GameSt
       pens: emptyPens(),
       equipment: { weapon: null, body: null, ring: null },
       combat: null,
+      prayer: { points: 0, active: "none" },
+      slayerTask: null,
+      slayerPoints: 0,
+      slayerRewards: [],
       mastery: {},
       masteryPool: {},
       collection: { items: [], monsters: [] },
@@ -167,6 +183,10 @@ export function getSkillXp(state: GameState, skillId: SkillId): number {
 
 export function getSkillLevel(state: GameState, skillId: SkillId): number {
   return levelForXp(getSkillXp(state, skillId));
+}
+
+export function getPrayerMaxPoints(state: GameState): number {
+  return 10 + getSkillLevel(state, "prayer") * 2;
 }
 
 export function getTotalLevel(state: GameState): number {
@@ -259,16 +279,27 @@ export function getPlayerCombatStats(
       : style === "magic"
         ? magicLevel
         : strengthLevel;
+  const prayer =
+    state.player.prayer?.points > 0 ? state.player.prayer.active : "none";
+  let attack = 30 + accuracyLevel * 4 + bonuses.attackBonus * 2;
+  let maxHit = Math.max(
+    1,
+    2 + Math.floor(damageLevel * 0.8) + bonuses.strengthBonus,
+  );
+  let evasion = 10 + defenceLevel * 3 + bonuses.defenceBonus;
+  let damageReduction = bonuses.damageReduction;
+
+  if (prayer === "accuracy") attack = Math.round(attack * 1.1);
+  if (prayer === "strength") maxHit = Math.max(1, Math.round(maxHit * 1.1));
+  if (prayer === "defence") evasion = Math.round(evasion * 1.1);
+  if (prayer === "protection") damageReduction += 0.1;
 
   return {
     maxHp: 10 + hitpointsLevel * 10,
-    attack: 30 + accuracyLevel * 4 + bonuses.attackBonus * 2,
-    maxHit: Math.max(
-      1,
-      2 + Math.floor(damageLevel * 0.8) + bonuses.strengthBonus,
-    ),
-    evasion: 10 + defenceLevel * 3 + bonuses.defenceBonus,
-    damageReduction: Math.min(0.6, bonuses.damageReduction),
+    attack,
+    maxHit,
+    evasion,
+    damageReduction: Math.min(0.7, damageReduction),
     attackIntervalMs: Math.max(1200, bonuses.speedMs ?? 3000),
   };
 }
@@ -342,7 +373,10 @@ function grantCombatXp(
     magic: "magic",
   };
   const skillId = skillByStyle[combat.style];
-  const mainXp = Math.max(1, Math.round(damage * 4));
+  let mainXp = Math.max(1, Math.round(damage * 4));
+  if (state.player.slayerTask?.monsterId === combat.monsterId) {
+    mainXp = Math.round(mainXp * 1.2);
+  }
   const hpXp = Math.max(1, Math.round(damage * 2));
   const main = grantXp(state, skillId, mainXp, now, logLevels);
   const hp = grantXp(state, "hitpoints", hpXp, now, logLevels);
@@ -412,6 +446,8 @@ function handleMonsterKill(
   result: CombatAdvance,
   now: number,
   log: boolean,
+  logLevels: boolean,
+  levels?: Map<SkillId, { from: number; to: number }>,
 ): CombatAdvance | null {
   discoverMonster(state, monster.id);
   combat.sessionKills += 1;
@@ -447,6 +483,47 @@ function handleMonsterKill(
       `Defeated ${monster.name}${gp > 0 ? ` and found ${gp} GP` : ""}.`,
       now,
     );
+  }
+
+  if (state.player.slayerTask?.monsterId === monster.id) {
+    const task = state.player.slayerTask;
+    const killXp = grantXp(
+      state,
+      "slayer",
+      Math.max(5, Math.round(monster.level * 4)),
+      now,
+      logLevels,
+    );
+    if (levels) mergeLevels(levels, "slayer", killXp.from, killXp.to);
+    result.xp += killXp.gained;
+    combat.sessionXp += killXp.gained;
+    task.remaining = Math.max(0, task.remaining - 1);
+
+    if (task.remaining <= 0) {
+      const completionXp = grantXp(state, "slayer", task.rewardXp, now, logLevels);
+      if (levels) {
+        mergeLevels(levels, "slayer", completionXp.from, completionXp.to);
+      }
+      result.xp += completionXp.gained;
+      combat.sessionXp += completionXp.gained;
+      state.player.slayerPoints += task.points;
+      if (log) {
+        addLog(
+          state,
+          "combat",
+          `Slayer contract complete: ${monster.name} ×${task.total}. +${task.points} Slayer points.`,
+          now,
+        );
+      }
+      state.player.slayerTask = null;
+    } else if (log && task.total > 1) {
+      addLog(
+        state,
+        "combat",
+        `Slayer contract: ${task.remaining} ${monster.name} remaining.`,
+        now,
+      );
+    }
   }
 
   if (combat.dungeonId) {
@@ -508,7 +585,6 @@ export function advanceCombat(
   const { log = false, logLevels = false, levels } = options;
   if (!state.player.combat) return null;
 
-  const stats = getPlayerCombatStats(state, state.player.combat?.style);
   const result: CombatAdvance = {
     kills: 0,
     damage: 0,
@@ -532,12 +608,38 @@ export function advanceCombat(
     if (!monster) {
       return finishCombat(state, result, "Unknown monster.", now, log);
     }
+    const stats = getPlayerCombatStats(state, combat.style);
 
     const step = Math.min(remaining, 500);
     remaining -= step;
     combat.playerTimerMs += step;
     combat.monsterTimerMs += step;
     combat.playerHp = Math.min(combat.playerHp, stats.maxHp);
+
+    const prayer = state.player.prayer;
+    if (prayer.active !== "none") {
+      if (prayer.points > 0) {
+        combat.prayerDrainMs += step;
+        const drainTicks = Math.floor(combat.prayerDrainMs / PRAYER_DRAIN_MS);
+        if (drainTicks > 0) {
+          combat.prayerDrainMs -= drainTicks * PRAYER_DRAIN_MS;
+          prayer.points = Math.max(0, prayer.points - drainTicks);
+          if (prayer.points <= 0) {
+            prayer.active = "none";
+            if (log) {
+              addLog(
+                state,
+                "combat",
+                "Your prayer fades — you are out of prayer points.",
+                now,
+              );
+            }
+          }
+        }
+      } else {
+        prayer.active = "none";
+      }
+    }
 
     if (combat.playerTimerMs >= stats.attackIntervalMs) {
       combat.playerTimerMs -= stats.attackIntervalMs;
@@ -568,7 +670,16 @@ export function advanceCombat(
         result.xp += grantCombatXp(state, combat, damage, now, logLevels, levels);
 
         if (combat.monsterHp <= 0) {
-          const finished = handleMonsterKill(state, combat, monster, result, now, log);
+          const finished = handleMonsterKill(
+            state,
+            combat,
+            monster,
+            result,
+            now,
+            log,
+            logLevels,
+            levels,
+          );
           if (finished) return finished;
           if (!state.player.combat) return result;
         }
@@ -701,6 +812,7 @@ export function startCombat(
     monsterHp: monster.maxHp,
     playerTimerMs: 0,
     monsterTimerMs: 0,
+    prayerDrainMs: 0,
     style,
     foodItem,
     autoEatPercent: Math.max(0, Math.min(100, autoEatPercent)),
@@ -751,6 +863,122 @@ export function setCombatSettings(
   return { ok: true, state: next };
 }
 
+export function setPrayer(
+  state: GameState,
+  prayerId: PrayerId,
+  now = Date.now(),
+): ActionResult {
+  if (prayerId !== "none" && !PRAYERS.some((prayer) => prayer.id === prayerId)) {
+    return { ok: false, state, reason: "Unknown prayer." };
+  }
+  if (prayerId !== "none" && state.player.prayer.points <= 0) {
+    return {
+      ok: false,
+      state,
+      reason: "No prayer points. Bury bones or meditate at the shrine.",
+    };
+  }
+
+  const next = cloneState(state);
+  next.player.prayer.active = prayerId;
+  if (prayerId === "none") {
+    addLog(next, "system", "Prayer ended.", now);
+  } else {
+    const prayer = PRAYERS.find((entry) => entry.id === prayerId);
+    addLog(next, "system", `Prayer: ${prayer?.name ?? prayerId}.`, now);
+  }
+  return { ok: true, state: next };
+}
+
+export function assignSlayerTask(
+  state: GameState,
+  monsterId: MonsterId,
+  now = Date.now(),
+): ActionResult {
+  if (state.player.slayerTask) {
+    return {
+      ok: false,
+      state,
+      reason: "Finish or abandon your current Slayer contract first.",
+    };
+  }
+  const target = SLAYER_TARGETS.find((entry) => entry.monsterId === monsterId);
+  if (!target) {
+    return { ok: false, state, reason: "That creature is not a Slayer target." };
+  }
+  const slayerLevel = getSkillLevel(state, "slayer");
+  if (slayerLevel < target.level) {
+    return {
+      ok: false,
+      state,
+      reason: `Requires Slayer level ${target.level}.`,
+    };
+  }
+  const monster = MONSTERS[monsterId];
+  if (!monster) return { ok: false, state, reason: "Unknown monster." };
+
+  const total = Math.max(5, Math.min(30, 5 + Math.floor(slayerLevel / 4)));
+  const rewardXp = Math.max(
+    50,
+    Math.round(total * (10 + monster.level * 3)),
+  );
+  const points = Math.max(1, 2 + Math.floor(monster.level / 10));
+
+  const next = cloneState(state);
+  next.player.slayerTask = {
+    monsterId,
+    remaining: total,
+    total,
+    rewardXp,
+    points,
+  };
+  addLog(
+    next,
+    "system",
+    `Slayer contract accepted: ${monster.name} ×${total}.`,
+    now,
+  );
+  return { ok: true, state: next };
+}
+
+export function abandonSlayerTask(
+  state: GameState,
+  now = Date.now(),
+): GameState {
+  if (!state.player.slayerTask) return state;
+  const next = cloneState(state);
+  const monster = MONSTERS[next.player.slayerTask?.monsterId ?? "rat"];
+  next.player.slayerTask = null;
+  addLog(next, "system", `Abandoned the ${monster.name} contract.`, now);
+  return next;
+}
+
+export function buySlayerReward(
+  state: GameState,
+  rewardId: SlayerRewardId,
+  now = Date.now(),
+): ActionResult {
+  const reward = SLAYER_REWARDS.find((entry) => entry.id === rewardId);
+  if (!reward) return { ok: false, state, reason: "Unknown Slayer reward." };
+  if (state.player.slayerRewards.includes(rewardId)) {
+    return { ok: false, state, reason: "You already own that reward." };
+  }
+  if (state.player.slayerPoints < reward.cost) {
+    return {
+      ok: false,
+      state,
+      reason: `Need ${reward.cost - state.player.slayerPoints} more Slayer points.`,
+    };
+  }
+
+  const next = cloneState(state);
+  next.player.slayerPoints -= reward.cost;
+  next.player.slayerRewards.push(rewardId);
+  addItem(next, reward.itemId, 1);
+  addLog(next, "upgrade", `Redeemed ${reward.name}.`, now);
+  return { ok: true, state: next };
+}
+
 export function getFirstActiveActivity(state: GameState): ActivityState | null {
   return (
     state.player.activities.find(
@@ -790,6 +1018,7 @@ type CycleResult =
       ok: true;
       xp: number;
       items: Partial<Record<ItemId, number>>;
+      gp: number;
       levels: { from: number; to: number };
     }
   | { ok: false; missing: ItemId };
@@ -837,7 +1066,13 @@ function grantMastery(
 ): number {
   const beforeXp = getMasteryXp(state, action.id);
   const beforeLevel = levelForXp(beforeXp);
-  const gain = Math.max(1, Math.round(action.xp * 1.5));
+  const pool = getMasteryPoolBonuses(
+    state.player.masteryPool[action.skillId] ?? 0,
+  );
+  const gain = Math.max(
+    1,
+    Math.round(action.xp * 1.5 * pool.masteryMultiplier),
+  );
   const afterXp = Math.min(XP_TABLE[MAX_LEVEL], beforeXp + gain);
   state.player.mastery[action.id] = afterXp;
   state.player.masteryPool[action.skillId] =
@@ -934,9 +1169,30 @@ function completeCycle(
   const activity =
     slot !== undefined ? state.player.activities[slot] : null;
   const masteryMultiplier = getMasteryXpMultiplier(state, action.id);
-  const xpAmount = Math.max(1, Math.round(action.xp * masteryMultiplier));
+  const pool = getMasteryPoolBonuses(
+    state.player.masteryPool[action.skillId] ?? 0,
+  );
+  const xpAmount = Math.max(
+    1,
+    Math.round(action.xp * masteryMultiplier * pool.xpMultiplier),
+  );
   const xpResult = grantXp(state, action.skillId, xpAmount, at, logLevels);
   const items: Partial<Record<ItemId, number>> = {};
+  let gp = 0;
+
+  if (action.gp > 0) {
+    gp = action.gp;
+    state.player.gp += gp;
+    state.player.stats.gpEarned += gp;
+  }
+
+  if (action.prayerPoints > 0) {
+    const maxPoints = getPrayerMaxPoints(state);
+    state.player.prayer.points = Math.min(
+      maxPoints,
+      state.player.prayer.points + action.prayerPoints,
+    );
+  }
 
   for (const output of action.outputs) {
     addItem(state, output.itemId, output.quantity);
@@ -944,7 +1200,7 @@ function completeCycle(
   }
 
   for (const drop of action.drops) {
-    if (nextRandom(state) <= drop.chance) {
+    if (nextRandom(state) <= Math.min(1, drop.chance * pool.dropMultiplier)) {
       const quantity = drop.quantity ?? 1;
       addItem(state, drop.itemId, quantity);
       items[drop.itemId] = (items[drop.itemId] ?? 0) + quantity;
@@ -971,7 +1227,7 @@ function completeCycle(
 
   grantMastery(state, action, at, logLevels);
 
-  return { ok: true, xp: xpResult.gained, items, levels: xpResult };
+  return { ok: true, xp: xpResult.gained, items, gp, levels: xpResult };
 }
 
 function canStartAction(state: GameState, action: ActionDef): string | null {
@@ -1571,6 +1827,7 @@ function simulateSlotOffline(
     cycles: 0,
     xpGained: 0,
     itemsGained: {},
+    gpGained: 0,
   };
 
   const pushCurrent = (stoppedReason?: string) => {
@@ -1606,6 +1863,7 @@ function simulateSlotOffline(
         cycles: 0,
         xpGained: 0,
         itemsGained: {},
+        gpGained: 0,
       };
       continue;
     }
@@ -1613,6 +1871,7 @@ function simulateSlotOffline(
     budget -= duration;
     current.cycles += 1;
     current.xpGained += result.xp;
+    current.gpGained += result.gp;
     for (const [itemId, quantity] of Object.entries(result.items) as [
       ItemId,
       number,
@@ -1635,6 +1894,7 @@ function simulateSlotOffline(
         cycles: 0,
         xpGained: 0,
         itemsGained: {},
+        gpGained: 0,
       };
     }
   }
@@ -1961,10 +2221,14 @@ export function getBankValue(state: GameState): number {
 
 export function getXpPerHour(state: GameState, action: ActionDef): number {
   const duration = getActionDuration(state, action);
+  const pool = getMasteryPoolBonuses(
+    state.player.masteryPool[action.skillId] ?? 0,
+  );
   return (
     (3_600_000 / duration) *
     action.xp *
-    getMasteryXpMultiplier(state, action.id)
+    getMasteryXpMultiplier(state, action.id) *
+    pool.xpMultiplier
   );
 }
 

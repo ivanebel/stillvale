@@ -1,11 +1,8 @@
 import {
   ChevronRight,
-  Lock,
   Package,
   ScrollText,
-  Wand2,
   Wheat,
-  type LucideIcon,
 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { SKILLS } from "../engine/content";
@@ -22,30 +19,36 @@ import { useGameStore } from "../store/gameStore";
 import { ProgressBar } from "./components/ProgressBar";
 import { SKILL_ICONS } from "./skillIcons";
 
-type ComingSoonItem = {
-  name: string;
-  icon: LucideIcon;
-  group: "Gathering" | "Artisan" | "Passive" | "Combat";
-};
-
 const LIVE_GROUPS: { label: string; skills: SkillId[] }[] = [
   {
     label: "Gathering",
-    skills: ["woodcutting", "mining", "fishing", "hunting", "foraging"],
+    skills: ["woodcutting", "mining", "fishing", "hunting", "foraging", "thieving"],
   },
   {
     label: "Artisan",
-    skills: ["woodworking", "smithing", "crafting", "cooking", "alchemy"],
+    skills: [
+      "woodworking",
+      "smithing",
+      "crafting",
+      "cooking",
+      "alchemy",
+      "runecrafting",
+    ],
   },
   { label: "Passive", skills: ["farming", "ranching"] },
   {
     label: "Combat",
-    skills: ["attack", "strength", "defence", "hitpoints", "ranged", "magic"],
+    skills: [
+      "attack",
+      "strength",
+      "defence",
+      "hitpoints",
+      "ranged",
+      "magic",
+      "prayer",
+      "slayer",
+    ],
   },
-];
-
-const COMING_SOON: ComingSoonItem[] = [
-  { name: "Runecrafting", icon: Wand2, group: "Artisan" },
 ];
 
 function LiveSkillRow({ skillId }: { skillId: SkillId }) {
@@ -90,26 +93,6 @@ function LiveSkillRow({ skillId }: { skillId: SkillId }) {
   );
 }
 
-function ComingSoonRow({ item }: { item: ComingSoonItem }) {
-  const Icon = item.icon;
-  return (
-    <div
-      className="skill-nav is-locked"
-      title={`${item.name} is coming in a later phase.`}
-      aria-disabled="true"
-    >
-      <span className="nav-icon">
-        <Icon size={15} strokeWidth={1.8} />
-      </span>
-      <span className="nav-copy">
-        <strong>{item.name}</strong>
-        <small>Not yet built</small>
-      </span>
-      <Lock size={12} className="nav-lock" />
-    </div>
-  );
-}
-
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="nav-section">
@@ -134,14 +117,10 @@ export function Sidebar() {
     <aside className="sidebar panel">
       <div className="sidebar-scroll">
         {LIVE_GROUPS.map((group) => {
-          const coming = COMING_SOON.filter((item) => item.group === group.label);
           return (
             <Group key={group.label} label={group.label}>
               {group.skills.map((skillId) => (
                 <LiveSkillRow key={skillId} skillId={skillId} />
-              ))}
-              {coming.map((item) => (
-                <ComingSoonRow key={item.name} item={item} />
               ))}
               {group.label === "Passive" ? (
                 <div className="nav-note">
@@ -188,8 +167,8 @@ export function Sidebar() {
       </div>
 
       <div className="sidebar-footer">
-        <span>v0.5.0 · Phase 5</span>
-        <span>18 skills · 24h cap</span>
+        <span>v0.6.0 · Phase 6</span>
+        <span>22 skills · 24h cap</span>
       </div>
     </aside>
   );
