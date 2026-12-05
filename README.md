@@ -2,7 +2,7 @@
 
 A calm, browser-based idle RPG about growing a quiet valley one skill at a time.
 
-**Phase 6 — new skills, deeper areas, mastery perks, cultivation, and PWA support.**
+**Phase 6 — new skills, deeper areas, mastery perks, cultivation, PWA support, and a valley home.**
 
 Stillvale is inspired by the shape of Melvor Idle: dense dashboard UI, active skill slots, levels and XP, a bank, upgrades, and progress that continues while you are away. All setting, names, text, and data in this build are original.
 
@@ -166,9 +166,24 @@ The **Journal** records:
 - **Responsive dashboard UI**
 - **Lofi music player** in the top bar with a local, CC0 playlist
 - **Installable PWA** with an offline app shell, app icons, and an update banner
+- **Valley home dashboard** with active work, progress, passive status, and recent journal entries
 - **64 engine tests** and a headless balance simulator
 
 Not in this phase: Astrology, Agility, Summoning, Township, Cartography, and Archaeology.
+
+---
+
+## Home dashboard
+
+Stillvale opens on **Home**, not on a skill page. The dashboard is a quick read on the valley:
+
+- A short introduction and quick links into the bank, journal, or current work.
+- **Current work** shows every running focus slot with progress, session XP, cycles, repeat/queue state, and combat HP.
+- **At a glance** shows gold, total level, focus slots, bank usage, collection progress, valley time, and completed actions.
+- **Passive progress** shows ready crops and active pens.
+- **Journal** shows the latest entries without opening the full log.
+
+The brand in the top-left and the **Home** entry in the sidebar both return here. Starting an action from Home keeps you on Home; opening a skill page still switches to that skill.
 
 ---
 
@@ -311,6 +326,7 @@ src/
   ui/
     App.tsx
     TopBar.tsx
+    HomeView.tsx
     MusicPlayer.tsx
     PwaManager.tsx  # service worker registration and update banner
     Sidebar.tsx
@@ -350,6 +366,7 @@ See [PLAN.md](./PLAN.md) for the wider skill roster, roadmap, and risks.
 
 ## Controls
 
+- **Home** opens the valley dashboard; the Stillvale brand also returns home.
 - Click a skill in the left sidebar to open it.
 - Attack, Strength, Defence, Hitpoints, Ranged, and Magic open the **Combat** panel.
 - **Prayer** opens its offerings; activate blessings in **Combat → Prayer**.

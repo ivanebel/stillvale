@@ -54,7 +54,7 @@ import {
   serializeGame,
 } from "../engine/save";
 
-export type View = SkillId | "bank" | "journal";
+export type View = SkillId | "home" | "bank" | "journal";
 
 export type Toast = {
   id: number;
@@ -143,7 +143,7 @@ function showToast(
 
 export const useGameStore = create<GameStore>()((set, get) => ({
   state: initialState,
-  view: "woodcutting",
+  view: "home",
   offlineReport: initialLoad.report,
   savedAt: initialState.lastSavedAt,
   dirty: false,
@@ -161,7 +161,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const action = ACTIONS[actionId];
     set({
       state: result.state,
-      view: action?.skillId ?? "woodcutting",
+      view: get().view === "home" ? "home" : action?.skillId ?? "woodcutting",
       dirty: true,
     });
   },
@@ -401,7 +401,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
     set({
       state: result.state,
-      view: "woodcutting",
+      view: "home",
       offlineReport: result.report,
       savedAt: result.state.lastSavedAt,
       dirty: true,
@@ -419,7 +419,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const saved = saveGame(fresh, now);
     set({
       state: saved,
-      view: "woodcutting",
+      view: "home",
       offlineReport: null,
       savedAt: now,
       dirty: false,

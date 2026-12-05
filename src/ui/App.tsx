@@ -5,6 +5,7 @@ import { ActivityPanel } from "./ActivityPanel";
 import { BankView } from "./BankView";
 import { CombatView } from "./CombatView";
 import { FarmingView } from "./FarmingView";
+import { HomeView } from "./HomeView";
 import { JournalView } from "./JournalView";
 import { LogPanel } from "./LogPanel";
 import { OfflineModal } from "./OfflineModal";
@@ -72,7 +73,9 @@ export function App() {
       <TopBar onOpenSettings={() => setSettingsOpen(true)} />
       <div className="shell">
         <Sidebar />
-        {view === "bank" ? (
+        {view === "home" ? (
+          <HomeView />
+        ) : view === "bank" ? (
           <BankView />
         ) : view === "farming" ? (
           <FarmingView />

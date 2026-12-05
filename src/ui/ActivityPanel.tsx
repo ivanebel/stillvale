@@ -64,8 +64,8 @@ export function ActivityPanel() {
   const combat = state.player.combat;
   const firstActive = getFirstActiveActivity(state);
   const focusSkillId: SkillId =
-    view === "bank" || view === "journal"
-      ? firstActive?.skillId ?? "woodcutting"
+    view === "bank" || view === "journal" || view === "home"
+      ? firstActive?.skillId ?? (combat ? "attack" : "woodcutting")
       : view;
   const focusSkill = SKILLS[focusSkillId];
   const level = getSkillLevel(state, focusSkillId);

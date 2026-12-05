@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  House,
   Orbit,
   Package,
   ScrollText,
@@ -119,6 +120,23 @@ export function Sidebar() {
   return (
     <aside className="sidebar panel">
       <div className="sidebar-scroll">
+        <Group label="Valley">
+          <button
+            className={`skill-nav${view === "home" ? " is-selected" : ""}`}
+            onClick={() => setView("home")}
+            aria-current={view === "home" ? "page" : undefined}
+          >
+            <span className="nav-icon nav-icon--amber">
+              <House size={17} strokeWidth={1.8} />
+            </span>
+            <span className="nav-copy">
+              <strong>Home</strong>
+              <small>Your valley at a glance</small>
+            </span>
+            <ChevronRight size={14} className="nav-chevron" />
+          </button>
+        </Group>
+
         {LIVE_GROUPS.map((group) => {
           return (
             <Group key={group.label} label={group.label}>
@@ -178,7 +196,7 @@ export function Sidebar() {
       </div>
 
       <div className="sidebar-footer">
-        <span>v0.8.0 · Phase 6</span>
+        <span>v0.9.0 · Phase 6</span>
         <span>23 skills · 24h cap</span>
       </div>
     </aside>

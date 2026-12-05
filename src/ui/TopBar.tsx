@@ -19,6 +19,7 @@ type TopBarProps = {
 
 export function TopBar({ onOpenSettings }: TopBarProps) {
   const gp = useGameStore((store) => store.state.player.gp);
+  const setView = useGameStore((store) => store.setView);
   const totalLevel = useGameStore((store) => getTotalLevel(store.state));
   const activity = useGameStore((store) => getFirstActiveActivity(store.state));
   const combat = useGameStore((store) => store.state.player.combat);
@@ -45,7 +46,15 @@ export function TopBar({ onOpenSettings }: TopBarProps) {
 
   return (
     <header className="topbar">
-      <div className="brand">
+      <a
+        className="brand"
+        href="#home"
+        onClick={(event) => {
+          event.preventDefault();
+          setView("home");
+        }}
+        title="Go to home"
+      >
         <div className="brand-mark" aria-hidden="true">
           <TreePine size={21} strokeWidth={1.8} />
         </div>
@@ -53,7 +62,7 @@ export function TopBar({ onOpenSettings }: TopBarProps) {
           <h1>Stillvale</h1>
           <p>A quiet valley, one skill at a time.</p>
         </div>
-      </div>
+      </a>
 
       <div className="top-stats" aria-label="Character summary">
         <div className="stat-chip">
