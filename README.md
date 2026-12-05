@@ -2,7 +2,7 @@
 
 A calm, browser-based idle RPG about growing a quiet valley one skill at a time.
 
-**Phase 6 — new skills, deeper areas, mastery perks, and cultivation.**
+**Phase 6 — new skills, deeper areas, mastery perks, cultivation, and PWA support.**
 
 Stillvale is inspired by the shape of Melvor Idle: dense dashboard UI, active skill slots, levels and XP, a bank, upgrades, and progress that continues while you are away. All setting, names, text, and data in this build are original.
 
@@ -165,6 +165,7 @@ The **Journal** records:
 - **v7 save format** with automatic migration from v1–v6 saves
 - **Responsive dashboard UI**
 - **Lofi music player** in the top bar with a local, CC0 playlist
+- **Installable PWA** with an offline app shell, app icons, and an update banner
 - **64 engine tests** and a headless balance simulator
 
 Not in this phase: Astrology, Agility, Summoning, Township, Cartography, and Archaeology.
@@ -212,6 +213,23 @@ Useful for checking XP/hour, items/hour, input consumption, and time-to-level be
 
 ---
 
+## Install as an app
+
+Production builds include a web app manifest, app icons, and a service worker, so Stillvale can be installed as a standalone app from a supported browser.
+
+- An **Install Stillvale** button appears in the top toolbar and in **Settings → Install & offline** when the browser offers an install prompt.
+- The installed app uses its own window, home-screen icon, and theme color.
+- The game shell and hashed assets are cached for offline play after the first online load.
+- Music files are intentionally **not** precached; they stream when you have a connection.
+- When a new build is deployed, an in-app **Reload update** banner appears. The service worker uses network-first navigation so a refresh picks up the new `index.html`.
+- `public/sw.js` is served with `Cache-Control: no-cache` via `public/_headers`; bump `CACHE_NAME` in that file when you want to force a clean shell cache.
+- On nginx, add `location = /sw.js { add_header Cache-Control "no-cache"; }` so updates are detected promptly. Keep the hashed `/assets/` files on their long immutable cache.
+- Manifest paths are relative, and registration uses Vite's `BASE_URL`, so the PWA also works when deployed under a subpath.
+
+Dev mode does not register a service worker; use `npm run build && npm run preview` to test install and offline behavior.
+
+---
+
 ## Music player
 
 The top toolbar has a small lofi player next to **Save**: play/pause, next track, the current title, and an equalizer that animates only while music is playing. Playback always starts from a click, so it respects browser autoplay rules, and the default volume is low.
@@ -240,7 +258,7 @@ The `id` must be unique and `file` must match the filename exactly, including ca
 
 ### Bundled tracks
 
-The four bundled songs are by **HoliznaCC0** from the *Public Domain Lofi* album on the [Free Music Archive](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi) and are released under **CC0 1.0**. They are stored locally in `public/music/`, so the player works offline and does not depend on a third-party stream. Attribution is not required for CC0, but the source and license are kept in `src/content/music.ts` and shown in the player tooltip.
+The four bundled songs are by **HoliznaCC0** from the *Public Domain Lofi* album on the [Free Music Archive](https://freemusicarchive.org/music/holiznacc0/public-domain-lofi) and are released under **CC0 1.0**. They are stored locally in `public/music/`, so the player does not depend on a third-party stream. In the installed PWA they stream when online rather than being precached. Attribution is not required for CC0, but the source and license are kept in `src/content/music.ts` and shown in the player tooltip.
 
 Only add music you have the right to distribute. Check each track's license before committing it.
 
@@ -289,10 +307,12 @@ src/
     music.ts        # lofi playlist manifest and source paths
   store/
     gameStore.ts    # Zustand store and UI commands
+    pwaStore.ts     # install prompt, offline, and update state
   ui/
     App.tsx
     TopBar.tsx
     MusicPlayer.tsx
+    PwaManager.tsx  # service worker registration and update banner
     Sidebar.tsx
     SkillView.tsx
     BankView.tsx
@@ -312,6 +332,14 @@ tests/
   engine.test.ts
 scripts/
   simulate.ts
+public/
+  manifest.webmanifest
+  sw.js
+  icons/
+    icon-192.png
+    icon-512.png
+    icon-maskable-512.png
+    apple-touch-icon.png
 ```
 
 The engine has no React imports and no DOM access. The UI sends commands and reads snapshots. Save data stores raw XP, inventory, equipment, activity slots, plots, pens, queues, combat state, prayer points, Slayer contracts, mastery, and collection discoveries.
@@ -337,6 +365,7 @@ See [PLAN.md](./PLAN.md) for the wider skill roster, roadmap, and risks.
 - Use the Save button or wait for the 15-second autosave.
 - Play, pause, or skip lofi tracks with the player next to **Save**.
 - Settings → Export save for a portable JSON backup.
+- Install Stillvale from the toolbar install button or **Settings → Install & offline**.
 
 ---
 

@@ -1,7 +1,8 @@
-import { Download, Info, RotateCcw, Save, Upload } from "lucide-react";
+import { Download, Info, RefreshCw, RotateCcw, Save, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { formatDateTime, formatNumber } from "../engine/formulas";
 import { useGameStore } from "../store/gameStore";
+import { usePwaStore } from "../store/pwaStore";
 import { Modal } from "./components/Modal";
 
 type SettingsModalProps = {
@@ -13,7 +14,14 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
   const exportSave = useGameStore((store) => store.exportSave);
   const importSave = useGameStore((store) => store.importSave);
   const reset = useGameStore((store) => store.reset);
+  const canInstall = usePwaStore((store) => store.canInstall);
+  const installed = usePwaStore((store) => store.installed);
+  const offlineReady = usePwaStore((store) => store.offlineReady);
+  const updateReady = usePwaStore((store) => store.updateReady);
+  const install = usePwaStore((store) => store.install);
+  const applyUpdate = usePwaStore((store) => store.applyUpdate);
   const [status, setStatus] = useState<string | null>(null);
+  const [installStatus, setInstallStatus] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
@@ -48,10 +56,19 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
     setStatus("A new valley has been started.");
   };
 
+  const handleInstall = async () => {
+    const accepted = await install();
+    setInstallStatus(
+      accepted
+        ? "Stillvale is being installed."
+        : "The install prompt was dismissed. You can try again from the browser menu.",
+    );
+  };
+
   return (
     <Modal
       title="Settings"
-      eyebrow="Stillvale · Phase 5"
+      eyebrow="Stillvale · v0.8.0"
       onClose={onClose}
       size="lg"
       footer={
@@ -105,15 +122,56 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
       <div className="settings-section">
         <div className="settings-section-head">
           <h3>
+            <Download size={15} />
+            Install & offline
+          </h3>
+          <span className={`pill${offlineReady ? " pill--live" : ""}`}>
+            {installed ? "Installed" : offlineReady ? "Offline ready" : "Browser mode"}
+          </span>
+        </div>
+        <p className="settings-copy">
+          Install Stillvale for a standalone window, a home-screen icon, and an
+          offline game shell. Music still streams when you have a connection.
+        </p>
+        <div className="settings-actions">
+          {installed ? (
+            <span className="muted-label">Running as an installed app.</span>
+          ) : canInstall ? (
+            <button className="btn btn--primary" onClick={() => void handleInstall()}>
+              <Download size={14} />
+              Install Stillvale
+            </button>
+          ) : (
+            <span className="muted-label">
+              Use the browser menu → Install app / Add to Home Screen.
+            </span>
+          )}
+          {updateReady ? (
+            <button className="btn btn--ghost" onClick={applyUpdate}>
+              <RefreshCw size={14} />
+              Reload update
+            </button>
+          ) : null}
+        </div>
+        {installStatus ? (
+          <p className="settings-status" role="status">
+            {installStatus}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="settings-section">
+        <div className="settings-section-head">
+          <h3>
             <Info size={15} />
             About this build
           </h3>
-          <span className="pill">v0.7.0</span>
+          <span className="pill">v0.8.0</span>
         </div>
         <dl className="settings-list">
           <div>
             <dt>Phase</dt>
-            <dd>6 — new skills, deeper areas, mastery perks, and cultivation</dd>
+            <dd>6 — new skills, deeper areas, mastery perks, cultivation, and PWA</dd>
           </div>
           <div>
             <dt>Skills live</dt>

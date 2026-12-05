@@ -8,6 +8,7 @@ import { FarmingView } from "./FarmingView";
 import { JournalView } from "./JournalView";
 import { LogPanel } from "./LogPanel";
 import { OfflineModal } from "./OfflineModal";
+import { PwaManager } from "./PwaManager";
 import { RanchingView } from "./RanchingView";
 import { SettingsModal } from "./SettingsModal";
 import { Sidebar } from "./Sidebar";
@@ -91,6 +92,7 @@ export function App() {
       </div>
 
       <OfflineModal />
+      <PwaManager />
       {settingsOpen ? <SettingsModal onClose={() => setSettingsOpen(false)} /> : null}
 
       {toast ? (

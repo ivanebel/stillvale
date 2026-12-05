@@ -21,8 +21,8 @@ export function MusicPlayer() {
     const audio = audioRef.current;
     if (!audio || !track) return;
     audio.src = getTrackSrc(track);
-    audio.load();
     if (wantPlay.current) {
+      audio.load();
       void audio
         .play()
         .then(() => setPlaying(true))
@@ -65,7 +65,7 @@ export function MusicPlayer() {
     >
       <audio
         ref={audioRef}
-        preload="metadata"
+        preload="none"
         onEnded={next}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}

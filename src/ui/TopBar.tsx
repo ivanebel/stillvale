@@ -1,4 +1,4 @@
-import { Check, Coins, Save, Settings, Sparkles, Swords, Timer, TreePine, TrendingUp } from "lucide-react";
+import { Check, Coins, Download, Save, Settings, Sparkles, Swords, Timer, TreePine, TrendingUp } from "lucide-react";
 import { ACTIONS, SKILLS } from "../engine/content";
 import {
   getActiveSlotCount,
@@ -9,6 +9,7 @@ import {
 } from "../engine/engine";
 import { formatClock, formatNumber } from "../engine/formulas";
 import { useGameStore } from "../store/gameStore";
+import { usePwaStore } from "../store/pwaStore";
 import { MusicPlayer } from "./MusicPlayer";
 import { SKILL_ICONS } from "./skillIcons";
 
@@ -39,6 +40,8 @@ export function TopBar({ onOpenSettings }: TopBarProps) {
   const saveFlash = useGameStore((store) => store.saveFlash);
   const savedAt = useGameStore((store) => store.savedAt);
   const saveNow = useGameStore((store) => store.saveNow);
+  const canInstall = usePwaStore((store) => store.canInstall);
+  const install = usePwaStore((store) => store.install);
 
   return (
     <header className="topbar">
@@ -80,6 +83,16 @@ export function TopBar({ onOpenSettings }: TopBarProps) {
 
       <div className="top-actions">
         <MusicPlayer />
+        {canInstall ? (
+          <button
+            className="icon-btn"
+            onClick={() => void install()}
+            aria-label="Install Stillvale"
+            title="Install Stillvale"
+          >
+            <Download size={17} />
+          </button>
+        ) : null}
         <button
           className={`btn btn--ghost save-button${saveFlash ? " is-saved" : ""}`}
           onClick={saveNow}

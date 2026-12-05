@@ -71,6 +71,7 @@ function LiveSkillRow({ skillId }: { skillId: SkillId }) {
         isActive ? " is-active" : ""
       }`}
       onClick={() => setView(skillId)}
+      aria-current={view === skillId ? "page" : undefined}
     >
       <span
         className="nav-icon nav-icon--skill"
@@ -144,6 +145,7 @@ export function Sidebar() {
           <button
             className={`skill-nav${view === "bank" ? " is-selected" : ""}`}
             onClick={() => setView("bank")}
+            aria-current={view === "bank" ? "page" : undefined}
           >
             <span className="nav-icon nav-icon--amber">
               <Package size={17} strokeWidth={1.8} />
@@ -159,6 +161,7 @@ export function Sidebar() {
           <button
             className={`skill-nav${view === "journal" ? " is-selected" : ""}`}
             onClick={() => setView("journal")}
+            aria-current={view === "journal" ? "page" : undefined}
           >
             <span className="nav-icon">
               <ScrollText size={16} strokeWidth={1.8} />
@@ -175,7 +178,7 @@ export function Sidebar() {
       </div>
 
       <div className="sidebar-footer">
-        <span>v0.7.0 · Phase 6</span>
+        <span>v0.8.0 · Phase 6</span>
         <span>23 skills · 24h cap</span>
       </div>
     </aside>
