@@ -2,7 +2,7 @@
 
 A calm, browser-based idle RPG about growing a quiet valley one skill at a time.
 
-**Phase 6 — new skills, deeper areas, and mastery perks.**
+**Phase 6 — new skills, deeper areas, mastery perks, and cultivation.**
 
 Stillvale is inspired by the shape of Melvor Idle: dense dashboard UI, active skill slots, levels and XP, a bank, upgrades, and progress that continues while you are away. All setting, names, text, and data in this build are original.
 
@@ -10,12 +10,13 @@ Stillvale is inspired by the shape of Melvor Idle: dense dashboard UI, active sk
 
 ## What is in this build
 
-### Twenty-two live skills
+### Twenty-three live skills
 
 | Category | Skills |
 |---|---|
 | **Gathering** | Woodcutting, Mining, Fishing, Hunting, Foraging, Thieving |
 | **Artisan** | Woodworking, Smithing, Crafting, Cooking, Alchemy, Runecrafting |
+| **Discipline** | Cultivation |
 | **Passive** | Farming, Ranching |
 | **Combat** | Attack, Strength, Defence, Hitpoints, Ranged, Magic, Prayer, Slayer |
 
@@ -118,6 +119,20 @@ The per-skill mastery pool now unlocks automatic perks:
 
 Perks apply online and offline and are shown in each skill's **Mastery** tab.
 
+### Cultivation
+
+**Cultivation** is a discipline that supports both production trees. Train it with one of two deliberate actions:
+
+- **Breath Practice** — trains Cultivation and earns **Breath insight** for Gathering.
+- **Inner Alchemy** — unlocks at Cultivation 10 and earns **Inner Alchemy insight** for Artisan.
+
+Each branch has six permanent insights, unlocked at Cultivation levels 1–80:
+
+- **Breath** covers rare drops, double gathering output, gathering speed, mastery XP, offline progress, and gathering XP.
+- **Inner Alchemy** covers artisan speed, input preservation, double crafted output, mastery XP, offline progress, and artisan XP.
+
+Insights are bought with branch insight in the **Cultivation → Insights** tab. The **Modifiers** strip above every action table shows the combined tool, mastery, and cultivation multipliers so it is clear where speed, XP, and yield are coming from.
+
 ### Mastery
 
 Every skilling action has its own **mastery level 1–99**:
@@ -139,18 +154,18 @@ The **Journal** records:
 
 ### Content and systems
 
-- **22 skills**
-- **103 actions and recipes**
+- **23 skills**
+- **105 actions and recipes**
 - **119 item types**
-- **42 skilling upgrades**
+- **46 skilling upgrades**
 - **11 monsters** across **4 combat areas**
 - **Bank** with 150 slots, search, filters, sell controls, and "used in" hints
 - **Level 1–99** on the shared 13,034,431 XP curve
 - **Offline progress** capped at 24 hours with multi-slot, passive, combat, mastery, and GP summaries
-- **v6 save format** with automatic migration from v1–v5 saves
+- **v7 save format** with automatic migration from v1–v6 saves
 - **Responsive dashboard UI**
 - **Lofi music player** in the top bar with a local, CC0 playlist
-- **59 engine tests** and a headless balance simulator
+- **64 engine tests** and a headless balance simulator
 
 Not in this phase: Astrology, Agility, Summoning, Township, Cartography, and Archaeology.
 
@@ -265,10 +280,10 @@ The game is local-first. Add accounts or cloud saves only after the single-playe
 ```
 src/
   engine/
-    content.ts      # 22 skills, 103 actions, 119 items, 42 upgrades, monsters, crops, animals
-    engine.ts       # game state, slots, queues, passives, combat, mastery, offline simulation
-    formulas.ts     # XP curve, level lookup, formatting, equipment
-    save.ts         # v1–v6 validation, migration, backups
+    content.ts      # 23 skills, 105 actions, 119 items, 46 upgrades, monsters, crops, animals
+    engine.ts       # game state, slots, queues, passives, combat, mastery, cultivation, offline simulation
+    formulas.ts     # XP curve, level lookup, formatting, equipment, modifiers
+    save.ts         # v1–v7 validation, migration, backups
     types.ts        # shared engine types
   content/
     music.ts        # lofi playlist manifest and source paths
@@ -311,6 +326,7 @@ See [PLAN.md](./PLAN.md) for the wider skill roster, roadmap, and risks.
 - Attack, Strength, Defence, Hitpoints, Ranged, and Magic open the **Combat** panel.
 - **Prayer** opens its offerings; activate blessings in **Combat → Prayer**.
 - **Slayer** opens the contract and reward panel.
+- **Cultivation** opens training actions; spend insight in its **Insights** tab.
 - Start active skills from the Actions/Recipes table or the slot quick-start buttons.
 - Use **Repeat** and **Queue** on each active slot.
 - Farming and Ranching have their own plots/pens panels.
@@ -326,8 +342,8 @@ See [PLAN.md](./PLAN.md) for the wider skill roster, roadmap, and risks.
 
 ## Save data
 
-- Current key: `stillvale.save.v6` in localStorage.
-- v1–v5 saves migrate automatically on first load.
+- Current key: `stillvale.save.v7` in localStorage.
+- v1–v6 saves migrate automatically on first load.
 - Two rotating backups are kept for the current save.
 - On load, the game validates the save, clamps impossible values, and simulates offline time.
 - Offline progress is immediately re-saved after the welcome-back report so a quick refresh cannot double the rewards.

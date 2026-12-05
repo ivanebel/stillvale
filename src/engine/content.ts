@@ -4,6 +4,8 @@ import type {
   AreaId,
   CombatSkillId,
   CropId,
+  CultivationBranch,
+  CultivationNodeId,
   ItemId,
   MonsterId,
   PrayerId,
@@ -12,7 +14,12 @@ import type {
   UpgradeId,
 } from "./types";
 
-export type SkillCategory = "Gathering" | "Artisan" | "Passive" | "Combat";
+export type SkillCategory =
+  | "Gathering"
+  | "Artisan"
+  | "Discipline"
+  | "Passive"
+  | "Combat";
 
 export type ItemCategory =
   | "log"
@@ -55,6 +62,8 @@ export type ActionDef = {
   drops: DropDef[];
   gp: number;
   prayerPoints: number;
+  insightBranch: CultivationBranch | null;
+  insight: number;
   icon: string;
   tint: string;
 };
@@ -183,6 +192,8 @@ function action(
   drops: DropDef[] = [],
   gp = 0,
   prayerPoints = 0,
+  insightBranch: CultivationBranch | null = null,
+  insight = 0,
 ): ActionDef {
   return {
     id,
@@ -197,6 +208,8 @@ function action(
     drops,
     gp,
     prayerPoints,
+    insightBranch,
+    insight,
     icon,
     tint,
   };
@@ -266,6 +279,7 @@ export const SKILL_ORDER: SkillId[] = [
   "magic",
   "prayer",
   "slayer",
+  "cultivation",
 ];
 
 export const SKILLS: Record<SkillId, SkillDef> = {
@@ -487,6 +501,16 @@ export const SKILLS: Record<SkillId, SkillDef> = {
       "Hunt the creatures the valley names. Contracts sharpen your aim, pay in points, and open stranger paths.",
     icon: "Skull",
     tint: "#c96a5a",
+    maxLevel: 99,
+  },
+  cultivation: {
+    id: "cultivation",
+    name: "Cultivation",
+    category: "Discipline",
+    description:
+      "Breath and inner alchemy. Sit with the quiet, shape the energy you carry, and let that practice sharpen every gathering and artisan skill.",
+    icon: "Orbit",
+    tint: "#c9b47a",
     maxLevel: 99,
   },
 };
@@ -3128,6 +3152,46 @@ export const ACTIONS: Record<ActionId, ActionDef> = {
     0,
     12,
   ),
+
+  // ---------------------------------------------------------------
+  // Cultivation
+  // ---------------------------------------------------------------
+  breath_practice: action(
+    "breath_practice",
+    "cultivation",
+    "Breath Practice",
+    "A slow count, a still room, and the small sounds of the valley. Each session gathers Breath insight.",
+    1,
+    6000,
+    24,
+    "🌬️",
+    "#a9c3d2",
+    [],
+    [],
+    [],
+    0,
+    0,
+    "breath",
+    1,
+  ),
+  inner_alchemy_practice: action(
+    "inner_alchemy_practice",
+    "cultivation",
+    "Inner Alchemy",
+    "Heat, breath, and patient attention. Refine the raw stuff of the self into Inner Alchemy insight.",
+    10,
+    7000,
+    34,
+    "⚗️",
+    "#c9a46a",
+    [],
+    [],
+    [],
+    0,
+    0,
+    "alchemy",
+    1,
+  ),
 };
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
@@ -3712,6 +3776,62 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     [q("moonbloom", 12), q("silverwood_plank", 2), q("big_bones", 3)],
     "stone_shrine",
   ),
+
+  // ---------------------------------------------------------------
+  // Cultivation practice spaces
+  // ---------------------------------------------------------------
+  straw_mat: upgrade(
+    "straw_mat",
+    "cultivation",
+    "Straw Mat",
+    "A simple mat, woven tight. It is easier to sit when the floor is kind.",
+    1,
+    220,
+    0.95,
+    "🧘",
+    "#c9b47a",
+    [q("cloth", 2), q("branch", 4)],
+    null,
+  ),
+  incense_burner: upgrade(
+    "incense_burner",
+    "cultivation",
+    "Incense Burner",
+    "A clay burner and a pinch of resin. The room settles into a slower rhythm.",
+    20,
+    1600,
+    0.92,
+    "🕯️",
+    "#c9a46a",
+    [q("resin", 3), q("herb", 5)],
+    "straw_mat",
+  ),
+  jade_cushion: upgrade(
+    "jade_cushion",
+    "cultivation",
+    "Jade Cushion",
+    "Cool jade and silver thread. Long sessions no longer leave the body restless.",
+    45,
+    6500,
+    0.88,
+    "🟢",
+    "#8fbf8a",
+    [q("silver_bar", 3), q("moonbloom", 5), q("cloth", 4)],
+    "incense_burner",
+  ),
+  inner_cauldron: upgrade(
+    "inner_cauldron",
+    "cultivation",
+    "Inner Cauldron",
+    "A small bronze cauldron for the alchemical work of the self. The metal hums when the breath is steady.",
+    70,
+    18000,
+    0.85,
+    "⚗️",
+    "#c9a46a",
+    [q("gold_bar", 5), q("nature_rune", 5), q("silver_bar", 3)],
+    "jade_cushion",
+  ),
 };
 
 export const CROPS: Record<CropId, CropDef> = {
@@ -4225,6 +4345,163 @@ export const MASTERY_PERKS: MasteryPerkDef[] = [
     intervalMultiplier: 0.95,
     masteryMultiplier: 1,
     dropMultiplier: 1,
+  },
+];
+
+export type CultivationEffect = {
+  speed?: number;
+  xp?: number;
+  mastery?: number;
+  drop?: number;
+  double?: number;
+  inputSave?: number;
+  offline?: number;
+};
+
+export type CultivationNodeDef = {
+  id: CultivationNodeId;
+  branch: CultivationBranch;
+  name: string;
+  description: string;
+  level: number;
+  cost: number;
+  icon: string;
+  tint: string;
+  effect: CultivationEffect;
+};
+
+export const CULTIVATION_NODES: CultivationNodeDef[] = [
+  {
+    id: "breath_quiet_ear",
+    branch: "breath",
+    name: "Quiet Ear",
+    description: "Gathering: +4% rare drop chance.",
+    level: 1,
+    cost: 3,
+    icon: "🍃",
+    tint: "#8fbf8a",
+    effect: { drop: 1.04 },
+  },
+  {
+    id: "breath_soft_step",
+    branch: "breath",
+    name: "Soft Step",
+    description: "Gathering: +3% chance to double collected resources.",
+    level: 10,
+    cost: 5,
+    icon: "👣",
+    tint: "#a9c3d2",
+    effect: { double: 0.03 },
+  },
+  {
+    id: "breath_long_breath",
+    branch: "breath",
+    name: "Long Breath",
+    description: "Gathering: +3% action speed.",
+    level: 20,
+    cost: 8,
+    icon: "🌬️",
+    tint: "#a9c3d2",
+    effect: { speed: 0.97 },
+  },
+  {
+    id: "breath_clear_mind",
+    branch: "breath",
+    name: "Clear Mind",
+    description: "Gathering: +6% mastery XP.",
+    level: 35,
+    cost: 12,
+    icon: "🫧",
+    tint: "#8fb7c9",
+    effect: { mastery: 1.06 },
+  },
+  {
+    id: "breath_patience",
+    branch: "breath",
+    name: "Patience",
+    description: "Gathering: +6% offline progress.",
+    level: 50,
+    cost: 18,
+    icon: "⏳",
+    tint: "#c9b47a",
+    effect: { offline: 1.06 },
+  },
+  {
+    id: "breath_deep_roots",
+    branch: "breath",
+    name: "Deep Roots",
+    description: "Gathering: +3% skill XP.",
+    level: 70,
+    cost: 25,
+    icon: "🌳",
+    tint: "#8fbf8a",
+    effect: { xp: 1.03 },
+  },
+  {
+    id: "alchemy_steady_hand",
+    branch: "alchemy",
+    name: "Steady Hand",
+    description: "Artisan: +3% action speed.",
+    level: 10,
+    cost: 3,
+    icon: "✋",
+    tint: "#c9a46a",
+    effect: { speed: 0.97 },
+  },
+  {
+    id: "alchemy_waste_not",
+    branch: "alchemy",
+    name: "Waste Not",
+    description: "Artisan: 6% chance to preserve recipe inputs.",
+    level: 20,
+    cost: 5,
+    icon: "♻️",
+    tint: "#8fbf8a",
+    effect: { inputSave: 0.06 },
+  },
+  {
+    id: "alchemy_refined_eye",
+    branch: "alchemy",
+    name: "Refined Eye",
+    description: "Artisan: +3% chance to double crafted output.",
+    level: 30,
+    cost: 8,
+    icon: "👁️",
+    tint: "#c9b47a",
+    effect: { double: 0.03 },
+  },
+  {
+    id: "alchemy_inner_furnace",
+    branch: "alchemy",
+    name: "Inner Furnace",
+    description: "Artisan: +6% mastery XP.",
+    level: 45,
+    cost: 12,
+    icon: "🔥",
+    tint: "#d08073",
+    effect: { mastery: 1.06 },
+  },
+  {
+    id: "alchemy_endurance",
+    branch: "alchemy",
+    name: "Endurance",
+    description: "Artisan: +6% offline progress.",
+    level: 60,
+    cost: 18,
+    icon: "⏳",
+    tint: "#c9a46a",
+    effect: { offline: 1.06 },
+  },
+  {
+    id: "alchemy_masterwork",
+    branch: "alchemy",
+    name: "Masterwork",
+    description: "Artisan: +3% skill XP.",
+    level: 80,
+    cost: 25,
+    icon: "🏺",
+    tint: "#e0b35e",
+    effect: { xp: 1.03 },
   },
 ];
 

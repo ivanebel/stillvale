@@ -24,6 +24,7 @@ import {
   getUpgradeStatus,
   getXpPerHour,
   harvestPlot,
+  learnCultivationNode,
   plantCrop,
   queueAction,
   sellItem,
@@ -39,6 +40,7 @@ import {
 } from "../src/engine/engine";
 import {
   getActionDuration,
+  getCultivationBonuses,
   getLevelProgress,
   levelForXp,
   xpForLevel,
@@ -95,7 +97,7 @@ describe("XP curve", () => {
 
   it("counts every starting skill toward total level", () => {
     const state = createInitialGame(1000, 1);
-    expect(getTotalLevel(state)).toBe(22);
+    expect(getTotalLevel(state)).toBe(23);
     expect(getSlotCount(state)).toBe(1);
   });
 });
@@ -885,14 +887,90 @@ describe("Phase 6 skills and areas", () => {
   });
 });
 
+describe("cultivation", () => {
+  it("trains both branches and spends branch insight", () => {
+    const state = createInitialGame(0, 1);
+    const breath = startActivity(state, "breath_practice", 0, 0);
+    expect(breath.ok).toBe(true);
+    if (!breath.ok) return;
+
+    const trained = tick(breath.state, 18_000, 18_000);
+    expect(trained.player.cultivation.breathInsight).toBe(3);
+    expect(getSkillXp(trained, "cultivation")).toBe(72);
+
+    const learned = learnCultivationNode(trained, "breath_quiet_ear", 20_000);
+    expect(learned.ok).toBe(true);
+    if (!learned.ok) return;
+    expect(learned.state.player.cultivation.breathInsight).toBe(0);
+    expect(learned.state.player.cultivation.unlocked).toContain(
+      "breath_quiet_ear",
+    );
+    expect(getCultivationBonuses(learned.state, "breath").drop).toBeCloseTo(
+      1.04,
+    );
+
+    const locked = startActivity(trained, "inner_alchemy_practice", 0, 20_000);
+    expect(locked.ok).toBe(false);
+
+    const high = withLevel(
+      stopActivity(trained, 0, 20_000),
+      "cultivation",
+      10,
+    );
+    const alchemy = startActivity(high, "inner_alchemy_practice", 0, 20_000);
+    expect(alchemy.ok).toBe(true);
+    if (!alchemy.ok) return;
+    const alchemyTrained = tick(alchemy.state, 7000, 30_000);
+    expect(alchemyTrained.player.cultivation.alchemyInsight).toBe(1);
+  });
+
+  it("applies branch insights to gathering and artisan speed", () => {
+    let state = withLevel(createInitialGame(0, 1), "cultivation", 20);
+    state.player.cultivation.breathInsight = 8;
+    state.player.cultivation.alchemyInsight = 3;
+
+    const baseGather = getActionDuration(state, ACTIONS.oak_tree);
+    const breath = learnCultivationNode(state, "breath_long_breath", 0);
+    expect(breath.ok).toBe(true);
+    if (!breath.ok) return;
+    expect(getActionDuration(breath.state, ACTIONS.oak_tree)).toBeLessThan(
+      baseGather,
+    );
+
+    const baseArtisan = getActionDuration(breath.state, ACTIONS.smelt_bronze);
+    const alchemy = learnCultivationNode(
+      breath.state,
+      "alchemy_steady_hand",
+      0,
+    );
+    expect(alchemy.ok).toBe(true);
+    if (!alchemy.ok) return;
+    expect(
+      getActionDuration(alchemy.state, ACTIONS.smelt_bronze),
+    ).toBeLessThan(baseArtisan);
+  });
+
+  it("aggregates double-output and input-saving effects", () => {
+    const state = createInitialGame(0, 1);
+    state.player.cultivation.unlocked = [
+      "breath_soft_step",
+      "alchemy_waste_not",
+    ];
+    expect(getCultivationBonuses(state, "breath").double).toBeCloseTo(0.03);
+    expect(getCultivationBonuses(state, "alchemy").inputSave).toBeCloseTo(
+      0.06,
+    );
+  });
+});
+
 describe("saving and migration", () => {
-  it("round-trips a v6 game state", () => {
+  it("round-trips a v7 game state", () => {
     let state = started("oak_tree");
     state = tick(state, 3000, 2000);
     const parsed = deserializeGame(serializeGame(state));
 
     expect(parsed).not.toBeNull();
-    expect(parsed?.version).toBe(6);
+    expect(parsed?.version).toBe(7);
     expect(parsed?.player.bank.oak_log).toBe(1);
     expect(parsed?.player.skills.woodcutting.xp).toBe(12);
     expect(parsed?.player.activities[0]?.actionId).toBe("oak_tree");
@@ -901,7 +979,7 @@ describe("saving and migration", () => {
     expect(parsed?.player.collection.items).toContain("oak_log");
   });
 
-  it("migrates a v1 save into the v6 format", () => {
+  it("migrates a v1 save into the v7 format", () => {
     const state = withLevel(createInitialGame(1000, 1), "woodcutting", 5);
     state.player.unlockedUpgrades = ["bronze_axe"];
     const raw = JSON.parse(serializeGame(state)) as any;
@@ -915,7 +993,7 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(6);
+    expect(migrated?.version).toBe(7);
     expect(migrated?.player.skills.farming.xp).toBe(0);
     expect(migrated?.player.activities[0]).toBeNull();
     expect(migrated?.player.farms).toHaveLength(3);
@@ -923,7 +1001,7 @@ describe("saving and migration", () => {
     expect(migrated?.player.equippedTools.woodcutting).toBe("bronze_axe");
   });
 
-  it("migrates a v2 single-slot save into the v6 slot array", () => {
+  it("migrates a v2 single-slot save into the v7 slot array", () => {
     const state = started("oak_tree");
     const raw = JSON.parse(serializeGame(state)) as any;
     raw.version = 2;
@@ -934,7 +1012,7 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(6);
+    expect(migrated?.version).toBe(7);
     expect(migrated?.player.activities[0]?.actionId).toBe("oak_tree");
     expect(migrated?.player.activities[1]).toBeNull();
     expect(migrated?.player.farms).toHaveLength(3);
@@ -958,7 +1036,7 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(6);
+    expect(migrated?.version).toBe(7);
     expect(migrated?.player.equipment.weapon).toBeNull();
     expect(migrated?.player.combat).toBeNull();
     expect(migrated?.player.skills.attack.xp).toBe(0);
@@ -976,7 +1054,7 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(6);
+    expect(migrated?.version).toBe(7);
     expect(migrated?.player.mastery).toEqual({});
     expect(migrated?.player.collection.items).toEqual([]);
   });
@@ -1002,11 +1080,37 @@ describe("saving and migration", () => {
 
     const migrated = deserializeGame(JSON.stringify(raw));
     expect(migrated).not.toBeNull();
-    expect(migrated?.version).toBe(6);
+    expect(migrated?.version).toBe(7);
     expect(migrated?.player.prayer).toEqual({ points: 0, active: "none" });
     expect(migrated?.player.slayerTask).toBeNull();
     expect(migrated?.player.slayerPoints).toBe(0);
     expect(migrated?.player.slayerRewards).toEqual([]);
+    expect(migrated?.player.cultivation).toEqual({
+      breathInsight: 0,
+      alchemyInsight: 0,
+      unlocked: [],
+    });
+  });
+
+  it("migrates a v6 save and defaults cultivation fields", () => {
+    const state = createInitialGame(1000, 1);
+    state.player.cultivation = {
+      breathInsight: 4,
+      alchemyInsight: 2,
+      unlocked: ["breath_quiet_ear"],
+    };
+    const raw = JSON.parse(serializeGame(state)) as any;
+    raw.version = 6;
+    delete raw.player.cultivation;
+
+    const migrated = deserializeGame(JSON.stringify(raw));
+    expect(migrated).not.toBeNull();
+    expect(migrated?.version).toBe(7);
+    expect(migrated?.player.cultivation).toEqual({
+      breathInsight: 0,
+      alchemyInsight: 0,
+      unlocked: [],
+    });
   });
 
   it("rejects malformed saves", () => {
@@ -1040,6 +1144,16 @@ describe("offline progression", () => {
     expect(report?.effectiveMs).toBe(24 * 60 * 60 * 1000);
     expect(report?.actions[0]?.cycles).toBeGreaterThanOrEqual(28800);
     expect(next.player.bank.oak_log).toBeGreaterThanOrEqual(28800);
+  });
+
+  it("reports cultivation insight from offline training", () => {
+    const state = started("breath_practice", 0, 0);
+    const now = 60 * 60 * 1000;
+    const { state: next, report } = simulateOffline(state, now, now);
+
+    expect(report).not.toBeNull();
+    expect(report?.actions[0]?.insightGained).toBeGreaterThan(0);
+    expect(next.player.cultivation.breathInsight).toBeGreaterThan(0);
   });
 
   it("stops an offline artisan action when materials run out", () => {

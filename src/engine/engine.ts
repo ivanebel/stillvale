@@ -4,6 +4,7 @@ import {
   AREAS,
   BANK_SLOTS,
   CROPS,
+  CULTIVATION_NODES,
   EQUIPMENT_STATS,
   FARM_PLOTS,
   ITEMS,
@@ -21,7 +22,10 @@ import {
 } from "./content";
 import {
   getActionDuration,
+  getCultivationBonuses,
+  getCultivationBranchForSkill,
   getMasteryPoolBonuses,
+  getOfflineActionDuration,
   levelForXp,
   MAX_LEVEL,
   XP_TABLE,
@@ -36,6 +40,7 @@ import type {
   CombatState,
   CombatStyle,
   CropId,
+  CultivationNodeId,
   DungeonId,
   EquipmentSlot,
   FarmPlot,
@@ -120,7 +125,7 @@ function emptyPens(): Pen[] {
 
 export function createInitialGame(now = Date.now(), seed = randomSeed()): GameState {
   const state: GameState = {
-    version: 6,
+    version: 7,
     seed,
     rngState: seed || 1,
     createdAt: now,
@@ -137,6 +142,7 @@ export function createInitialGame(now = Date.now(), seed = randomSeed()): GameSt
       equipment: { weapon: null, body: null, ring: null },
       combat: null,
       prayer: { points: 0, active: "none" },
+      cultivation: { breathInsight: 0, alchemyInsight: 0, unlocked: [] },
       slayerTask: null,
       slayerPoints: 0,
       slayerRewards: [],
@@ -979,6 +985,49 @@ export function buySlayerReward(
   return { ok: true, state: next };
 }
 
+export function learnCultivationNode(
+  state: GameState,
+  nodeId: CultivationNodeId,
+  now = Date.now(),
+): ActionResult {
+  const node = CULTIVATION_NODES.find((entry) => entry.id === nodeId);
+  if (!node) return { ok: false, state, reason: "Unknown cultivation insight." };
+  if (state.player.cultivation.unlocked.includes(nodeId)) {
+    return { ok: false, state, reason: "That insight is already learned." };
+  }
+  const level = getSkillLevel(state, "cultivation");
+  if (level < node.level) {
+    return {
+      ok: false,
+      state,
+      reason: `Requires Cultivation level ${node.level}.`,
+    };
+  }
+  const currentInsight =
+    node.branch === "breath"
+      ? state.player.cultivation.breathInsight
+      : state.player.cultivation.alchemyInsight;
+  if (currentInsight < node.cost) {
+    return {
+      ok: false,
+      state,
+      reason: `Need ${node.cost - currentInsight} more ${
+        node.branch === "breath" ? "Breath" : "Inner Alchemy"
+      } insight.`,
+    };
+  }
+
+  const next = cloneState(state);
+  if (node.branch === "breath") {
+    next.player.cultivation.breathInsight -= node.cost;
+  } else {
+    next.player.cultivation.alchemyInsight -= node.cost;
+  }
+  next.player.cultivation.unlocked.push(nodeId);
+  addLog(next, "upgrade", `Cultivation insight learned: ${node.name}.`, now);
+  return { ok: true, state: next };
+}
+
 export function getFirstActiveActivity(state: GameState): ActivityState | null {
   return (
     state.player.activities.find(
@@ -1019,6 +1068,7 @@ type CycleResult =
       xp: number;
       items: Partial<Record<ItemId, number>>;
       gp: number;
+      insight: number;
       levels: { from: number; to: number };
     }
   | { ok: false; missing: ItemId };
@@ -1069,9 +1119,16 @@ function grantMastery(
   const pool = getMasteryPoolBonuses(
     state.player.masteryPool[action.skillId] ?? 0,
   );
+  const branch = getCultivationBranchForSkill(action.skillId);
+  const cultivation = branch ? getCultivationBonuses(state, branch) : null;
   const gain = Math.max(
     1,
-    Math.round(action.xp * 1.5 * pool.masteryMultiplier),
+    Math.round(
+      action.xp *
+        1.5 *
+        pool.masteryMultiplier *
+        (cultivation?.mastery ?? 1),
+    ),
   );
   const afterXp = Math.min(XP_TABLE[MAX_LEVEL], beforeXp + gain);
   state.player.mastery[action.id] = afterXp;
@@ -1140,7 +1197,13 @@ function consumeInputs(
     }
   }
 
+  const branch = getCultivationBranchForSkill(action.skillId);
+  const inputSave = branch
+    ? getCultivationBonuses(state, branch).inputSave
+    : 0;
+
   for (const input of action.inputs) {
+    if (inputSave > 0 && nextRandom(state) < inputSave) continue;
     state.player.bank[input.itemId] -= input.quantity;
     if (state.player.bank[input.itemId] <= 0) {
       delete state.player.bank[input.itemId];
@@ -1172,13 +1235,21 @@ function completeCycle(
   const pool = getMasteryPoolBonuses(
     state.player.masteryPool[action.skillId] ?? 0,
   );
+  const branch = getCultivationBranchForSkill(action.skillId);
+  const cultivation = branch ? getCultivationBonuses(state, branch) : null;
   const xpAmount = Math.max(
     1,
-    Math.round(action.xp * masteryMultiplier * pool.xpMultiplier),
+    Math.round(
+      action.xp *
+        masteryMultiplier *
+        pool.xpMultiplier *
+        (cultivation?.xp ?? 1),
+    ),
   );
   const xpResult = grantXp(state, action.skillId, xpAmount, at, logLevels);
   const items: Partial<Record<ItemId, number>> = {};
   let gp = 0;
+  let insight = 0;
 
   if (action.gp > 0) {
     gp = action.gp;
@@ -1194,13 +1265,32 @@ function completeCycle(
     );
   }
 
+  if (action.insightBranch && action.insight > 0) {
+    insight = action.insight;
+    if (action.insightBranch === "breath") {
+      state.player.cultivation.breathInsight += insight;
+    } else {
+      state.player.cultivation.alchemyInsight += insight;
+    }
+  }
+
   for (const output of action.outputs) {
-    addItem(state, output.itemId, output.quantity);
-    items[output.itemId] = (items[output.itemId] ?? 0) + output.quantity;
+    const doubled =
+      cultivation &&
+      cultivation.double > 0 &&
+      nextRandom(state) < cultivation.double
+        ? 2
+        : 1;
+    const quantity = output.quantity * doubled;
+    addItem(state, output.itemId, quantity);
+    items[output.itemId] = (items[output.itemId] ?? 0) + quantity;
   }
 
   for (const drop of action.drops) {
-    if (nextRandom(state) <= Math.min(1, drop.chance * pool.dropMultiplier)) {
+    if (
+      nextRandom(state) <=
+      Math.min(1, drop.chance * pool.dropMultiplier * (cultivation?.drop ?? 1))
+    ) {
       const quantity = drop.quantity ?? 1;
       addItem(state, drop.itemId, quantity);
       items[drop.itemId] = (items[drop.itemId] ?? 0) + quantity;
@@ -1227,7 +1317,14 @@ function completeCycle(
 
   grantMastery(state, action, at, logLevels);
 
-  return { ok: true, xp: xpResult.gained, items, gp, levels: xpResult };
+  return {
+    ok: true,
+    xp: xpResult.gained,
+    items,
+    gp,
+    insight,
+    levels: xpResult,
+  };
 }
 
 function canStartAction(state: GameState, action: ActionDef): string | null {
@@ -1828,6 +1925,7 @@ function simulateSlotOffline(
     xpGained: 0,
     itemsGained: {},
     gpGained: 0,
+    insightGained: 0,
   };
 
   const pushCurrent = (stoppedReason?: string) => {
@@ -1840,7 +1938,7 @@ function simulateSlotOffline(
   };
 
   while (true) {
-    const duration = getActionDuration(state, action);
+    const duration = getOfflineActionDuration(state, action);
     if (budget < duration) break;
 
     const result = completeCycle(state, action, now, {
@@ -1864,6 +1962,7 @@ function simulateSlotOffline(
         xpGained: 0,
         itemsGained: {},
         gpGained: 0,
+        insightGained: 0,
       };
       continue;
     }
@@ -1872,6 +1971,7 @@ function simulateSlotOffline(
     current.cycles += 1;
     current.xpGained += result.xp;
     current.gpGained += result.gp;
+    current.insightGained += result.insight;
     for (const [itemId, quantity] of Object.entries(result.items) as [
       ItemId,
       number,
@@ -1895,6 +1995,7 @@ function simulateSlotOffline(
         xpGained: 0,
         itemsGained: {},
         gpGained: 0,
+        insightGained: 0,
       };
     }
   }
@@ -2224,11 +2325,14 @@ export function getXpPerHour(state: GameState, action: ActionDef): number {
   const pool = getMasteryPoolBonuses(
     state.player.masteryPool[action.skillId] ?? 0,
   );
+  const branch = getCultivationBranchForSkill(action.skillId);
+  const cultivation = branch ? getCultivationBonuses(state, branch) : null;
   return (
     (3_600_000 / duration) *
     action.xp *
     getMasteryXpMultiplier(state, action.id) *
-    pool.xpMultiplier
+    pool.xpMultiplier *
+    (cultivation?.xp ?? 1)
   );
 }
 

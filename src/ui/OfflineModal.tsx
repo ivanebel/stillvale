@@ -230,6 +230,9 @@ function OfflineActionRow({ action }: { action: OfflineActionReport }) {
           {SKILLS[action.skillId].name} · {formatNumber(action.cycles)} cycles ·{" "}
           {formatNumber(action.xpGained)} XP
           {action.gpGained > 0 ? ` · ${formatNumber(action.gpGained)} GP` : ""}
+          {action.insightGained > 0
+            ? ` · ${formatNumber(action.insightGained)} insight`
+            : ""}
         </span>
       </div>
       {items.length > 0 ? (

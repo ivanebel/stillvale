@@ -13,6 +13,7 @@ import {
   equipItem,
   harvestAll,
   harvestPlot,
+  learnCultivationNode as learnCultivationNodeState,
   plantCrop,
   queueAction,
   removeQueuedAction,
@@ -33,6 +34,7 @@ import type {
   AreaId,
   CombatStyle,
   CropId,
+  CultivationNodeId,
   DungeonId,
   EquipmentSlot,
   GameState,
@@ -104,6 +106,7 @@ type GameStore = {
   assignSlayerTask: (monsterId: MonsterId) => void;
   abandonSlayerTask: () => void;
   buySlayerReward: (rewardId: SlayerRewardId) => void;
+  learnCultivationNode: (nodeId: CultivationNodeId) => void;
   tick: (elapsedMs: number) => void;
   saveNow: () => void;
   dismissOffline: () => void;
@@ -360,6 +363,16 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
     set({ state: result.state, dirty: true });
     showToast(set, "Slayer reward redeemed.", "info");
+  },
+
+  learnCultivationNode: (nodeId) => {
+    const result = learnCultivationNodeState(get().state, nodeId);
+    if (!result.ok) {
+      showToast(set, result.reason, "error");
+      return;
+    }
+    set({ state: result.state, dirty: true });
+    showToast(set, "Cultivation insight learned.", "info");
   },
 
   tick: (elapsedMs) => {

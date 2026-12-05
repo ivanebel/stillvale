@@ -1,5 +1,17 @@
-import { MASTERY_PERKS, UPGRADES, type ActionDef, type UpgradeDef } from "./content";
-import type { GameState, SkillId, UpgradeId } from "./types";
+import {
+  CULTIVATION_NODES,
+  MASTERY_PERKS,
+  SKILLS,
+  UPGRADES,
+  type ActionDef,
+  type UpgradeDef,
+} from "./content";
+import type {
+  CultivationBranch,
+  GameState,
+  SkillId,
+  UpgradeId,
+} from "./types";
 
 export const MAX_LEVEL = 99;
 
@@ -91,12 +103,75 @@ export function getActionDuration(state: GameState, action: ActionDef): number {
   const mastery = getMasteryPoolBonuses(
     state.player.masteryPool?.[action.skillId] ?? 0,
   );
+  const branch = getCultivationBranchForSkill(action.skillId);
+  const cultivation = branch
+    ? getCultivationBonuses(state, branch)
+    : null;
   const duration = Math.round(
     action.durationMs *
       getIntervalMultiplier(state, action.skillId) *
-      mastery.intervalMultiplier,
+      mastery.intervalMultiplier *
+      (cultivation?.speed ?? 1),
   );
   return Math.max(250, duration);
+}
+
+export function getOfflineActionDuration(
+  state: GameState,
+  action: ActionDef,
+): number {
+  const base = getActionDuration(state, action);
+  const branch = getCultivationBranchForSkill(action.skillId);
+  const offline = branch ? getCultivationBonuses(state, branch).offline : 1;
+  return Math.max(250, Math.round(base / offline));
+}
+
+export type CultivationBonuses = {
+  speed: number;
+  xp: number;
+  mastery: number;
+  drop: number;
+  double: number;
+  inputSave: number;
+  offline: number;
+};
+
+export function getCultivationBranchForSkill(
+  skillId: SkillId,
+): CultivationBranch | null {
+  const category = SKILLS[skillId]?.category;
+  if (category === "Gathering") return "breath";
+  if (category === "Artisan") return "alchemy";
+  return null;
+}
+
+export function getCultivationBonuses(
+  state: GameState,
+  branch: CultivationBranch,
+): CultivationBonuses {
+  const unlocked = state.player.cultivation?.unlocked ?? [];
+  const bonuses: CultivationBonuses = {
+    speed: 1,
+    xp: 1,
+    mastery: 1,
+    drop: 1,
+    double: 0,
+    inputSave: 0,
+    offline: 1,
+  };
+
+  for (const node of CULTIVATION_NODES) {
+    if (node.branch !== branch || !unlocked.includes(node.id)) continue;
+    bonuses.speed *= node.effect.speed ?? 1;
+    bonuses.xp *= node.effect.xp ?? 1;
+    bonuses.mastery *= node.effect.mastery ?? 1;
+    bonuses.drop *= node.effect.drop ?? 1;
+    bonuses.double += node.effect.double ?? 0;
+    bonuses.inputSave += node.effect.inputSave ?? 0;
+    bonuses.offline *= node.effect.offline ?? 1;
+  }
+
+  return bonuses;
 }
 
 export type MasteryPoolBonuses = {

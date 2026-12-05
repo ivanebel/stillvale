@@ -20,7 +20,8 @@ export type SkillId =
   | "ranged"
   | "magic"
   | "prayer"
-  | "slayer";
+  | "slayer"
+  | "cultivation";
 
 export type CombatSkillId =
   | "attack"
@@ -61,6 +62,20 @@ export type PrayerId =
   | "defence"
   | "protection";
 export type SlayerRewardId = "slayer_signet";
+export type CultivationBranch = "breath" | "alchemy";
+export type CultivationNodeId =
+  | "breath_quiet_ear"
+  | "breath_soft_step"
+  | "breath_long_breath"
+  | "breath_clear_mind"
+  | "breath_patience"
+  | "breath_deep_roots"
+  | "alchemy_steady_hand"
+  | "alchemy_waste_not"
+  | "alchemy_refined_eye"
+  | "alchemy_inner_furnace"
+  | "alchemy_endurance"
+  | "alchemy_masterwork";
 
 export type ItemId =
   // Woodcutting
@@ -321,7 +336,10 @@ export type ActionId =
   | "meditate"
   | "bury_bones"
   | "offer_big_bones"
-  | "offer_dragon_bones";
+  | "offer_dragon_bones"
+  // Cultivation
+  | "breath_practice"
+  | "inner_alchemy_practice";
 
 export type UpgradeId =
   // Woodcutting
@@ -374,7 +392,12 @@ export type UpgradeId =
   // Prayer
   | "small_shrine"
   | "stone_shrine"
-  | "moon_shrine";
+  | "moon_shrine"
+  // Cultivation
+  | "straw_mat"
+  | "incense_burner"
+  | "jade_cushion"
+  | "inner_cauldron";
 
 export type CropId = "potato" | "wheat" | "carrot" | "pumpkin";
 export type AnimalId = "chicken" | "cow" | "sheep";
@@ -420,6 +443,12 @@ export type CollectionState = {
 export type PrayerState = {
   points: number;
   active: PrayerId;
+};
+
+export type CultivationState = {
+  breathInsight: number;
+  alchemyInsight: number;
+  unlocked: CultivationNodeId[];
 };
 
 export type SlayerTask = {
@@ -489,6 +518,7 @@ export type PlayerState = {
   equipment: EquipmentState;
   combat: CombatState | null;
   prayer: PrayerState;
+  cultivation: CultivationState;
   slayerTask: SlayerTask | null;
   slayerPoints: number;
   slayerRewards: SlayerRewardId[];
@@ -501,7 +531,7 @@ export type PlayerState = {
 };
 
 export type GameState = {
-  version: 6;
+  version: 7;
   seed: number;
   rngState: number;
   createdAt: number;
@@ -517,6 +547,7 @@ export type OfflineActionReport = {
   xpGained: number;
   itemsGained: Partial<Record<ItemId, number>>;
   gpGained: number;
+  insightGained: number;
   stoppedReason?: string;
 };
 

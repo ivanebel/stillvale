@@ -108,16 +108,16 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             <Info size={15} />
             About this build
           </h3>
-          <span className="pill">v0.6.0</span>
+          <span className="pill">v0.7.0</span>
         </div>
         <dl className="settings-list">
           <div>
             <dt>Phase</dt>
-            <dd>6 — new skills, deeper areas, and mastery perks</dd>
+            <dd>6 — new skills, deeper areas, mastery perks, and cultivation</dd>
           </div>
           <div>
             <dt>Skills live</dt>
-            <dd>22 skills across gathering, artisan, passive, and combat</dd>
+            <dd>23 skills across gathering, artisan, disciplines, passive, and combat</dd>
           </div>
           <div>
             <dt>Level cap</dt>

@@ -3,6 +3,7 @@ import {
   ANIMALS,
   AREAS,
   CROPS,
+  CULTIVATION_NODES,
   EQUIPMENT_STATS,
   FARM_PLOTS,
   ITEMS,
@@ -23,6 +24,8 @@ import { MAX_LEVEL, XP_TABLE } from "./formulas";
 import type {
   ActivityState,
   CombatState,
+  CultivationNodeId,
+  CultivationState,
   EquipmentSlot,
   FarmPlot,
   GameState,
@@ -39,9 +42,10 @@ import type {
   UpgradeId,
 } from "./types";
 
-export const SAVE_KEY = "stillvale.save.v6";
+export const SAVE_KEY = "stillvale.save.v7";
 export const BACKUP_KEYS = [`${SAVE_KEY}.bak1`, `${SAVE_KEY}.bak2`] as const;
 export const LEGACY_SAVE_KEYS = [
+  "stillvale.save.v6",
   "stillvale.save.v5",
   "stillvale.save.v4",
   "stillvale.save.v3",
@@ -167,6 +171,35 @@ function readSlayerTask(value: unknown): SlayerTask | null {
   };
 }
 
+function readCultivation(value: unknown): CultivationState {
+  if (!isRecord(value)) {
+    return { breathInsight: 0, alchemyInsight: 0, unlocked: [] };
+  }
+  const unlocked: CultivationNodeId[] = [];
+  if (Array.isArray(value.unlocked)) {
+    for (const nodeId of value.unlocked) {
+      if (
+        typeof nodeId === "string" &&
+        CULTIVATION_NODES.some((node) => node.id === nodeId) &&
+        !unlocked.includes(nodeId as CultivationNodeId)
+      ) {
+        unlocked.push(nodeId as CultivationNodeId);
+      }
+    }
+  }
+  return {
+    breathInsight: Math.max(
+      0,
+      Math.floor(finiteNumber(value.breathInsight, 0)),
+    ),
+    alchemyInsight: Math.max(
+      0,
+      Math.floor(finiteNumber(value.alchemyInsight, 0)),
+    ),
+    unlocked,
+  };
+}
+
 function readCombat(value: unknown): CombatState | null {  if (!isRecord(value)) return null;
   const monsterId = value.monsterId;
   const areaId = value.areaId;
@@ -217,13 +250,14 @@ function readCombat(value: unknown): CombatState | null {  if (!isRecord(value))
 }
 
 /**
- * Accepts v1–v6 saves.
+ * Accepts v1–v7 saves.
  *
  * v1 → v2 added the six-skill roster and per-skill equipment.
  * v2 → v3 adds the activity slot array, farming plots, pens, and queues.
  * v3 → v4 adds combat, equipment, and the combat skill roster.
  * v4 → v5 adds mastery and the collection journal.
  * v5 → v6 adds thieving, runecrafting, prayer, slayer, and their state.
+ * v6 → v7 adds cultivation and its insight branches.
  */
 export function deserializeGame(json: string): GameState | null {
   let parsed: unknown;
@@ -241,7 +275,8 @@ export function deserializeGame(json: string): GameState | null {
     version !== 3 &&
     version !== 4 &&
     version !== 5 &&
-    version !== 6
+    version !== 6 &&
+    version !== 7
   ) {
     return null;
   }
@@ -399,6 +434,7 @@ export function deserializeGame(json: string): GameState | null {
   prayer.points = Math.min(getPrayerMaxPoints(state), prayer.points);
   if (prayer.points <= 0) prayer.active = "none";
   state.player.prayer = prayer;
+  state.player.cultivation = readCultivation(player.cultivation);
   state.player.slayerTask = readSlayerTask(player.slayerTask);
   state.player.slayerPoints = Math.max(
     0,

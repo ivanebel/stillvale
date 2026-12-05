@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  Orbit,
   Package,
   ScrollText,
   Wheat,
@@ -35,6 +36,7 @@ const LIVE_GROUPS: { label: string; skills: SkillId[] }[] = [
       "runecrafting",
     ],
   },
+  { label: "Discipline", skills: ["cultivation"] },
   { label: "Passive", skills: ["farming", "ranching"] },
   {
     label: "Combat",
@@ -128,6 +130,12 @@ export function Sidebar() {
                   <span>Farming and ranching will tick while you are away.</span>
                 </div>
               ) : null}
+              {group.label === "Discipline" ? (
+                <div className="nav-note">
+                  <Orbit size={13} />
+                  <span>Insights sharpen gathering and artisan work.</span>
+                </div>
+              ) : null}
             </Group>
           );
         })}
@@ -167,8 +175,8 @@ export function Sidebar() {
       </div>
 
       <div className="sidebar-footer">
-        <span>v0.6.0 · Phase 6</span>
-        <span>22 skills · 24h cap</span>
+        <span>v0.7.0 · Phase 6</span>
+        <span>23 skills · 24h cap</span>
       </div>
     </aside>
   );

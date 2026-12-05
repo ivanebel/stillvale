@@ -6,6 +6,7 @@ import {
   Gauge,
   Lock,
   Play,
+  SlidersHorizontal,
   Sparkles,
   Square,
   TrendingUp,
@@ -15,6 +16,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import {
   ACTIONS,
   ACTIONS_BY_SKILL,
+  CULTIVATION_NODES,
   ITEMS,
   MASTERY_PERKS,
   PRAYERS,
@@ -22,6 +24,7 @@ import {
   UPGRADES,
   UPGRADES_BY_SKILL,
   type ActionDef,
+  type CultivationNodeDef,
   type UpgradeDef,
 } from "../engine/content";
 import {
@@ -43,18 +46,27 @@ import {
   formatNumber,
   formatPercent,
   getActionDuration,
+  getCultivationBonuses,
+  getCultivationBranchForSkill,
   getEquippedTool,
   getLevelProgress,
   getMasteryPoolBonuses,
   getMasteryPoolLevel,
 } from "../engine/formulas";
-import type { ActionId, GameState, ItemId, SkillId, UpgradeId } from "../engine/types";
+import type {
+  ActionId,
+  CultivationNodeId,
+  GameState,
+  ItemId,
+  SkillId,
+  UpgradeId,
+} from "../engine/types";
 import { useGameStore } from "../store/gameStore";
 import { GlyphIcon, ItemIcon } from "./components/ItemIcon";
 import { ProgressBar } from "./components/ProgressBar";
 import { SKILL_ICONS } from "./skillIcons";
 
-type Tab = "actions" | "upgrades" | "mastery" | "stats";
+type Tab = "actions" | "upgrades" | "mastery" | "insights" | "stats";
 
 type SkillViewProps = {
   skillId: SkillId;
@@ -167,6 +179,17 @@ export function SkillView({ skillId }: SkillViewProps) {
             Mastery
             <span className="tab-count">{actions.length}</span>
           </button>
+          {skillId === "cultivation" ? (
+            <button
+              className={`tab${tab === "insights" ? " is-active" : ""}`}
+              onClick={() => setTab("insights")}
+              role="tab"
+              aria-selected={tab === "insights"}
+            >
+              Insights
+              <span className="tab-count">{CULTIVATION_NODES.length}</span>
+            </button>
+          ) : null}
           <button
             className={`tab${tab === "stats" ? " is-active" : ""}`}
             onClick={() => setTab("stats")}
@@ -212,6 +235,9 @@ export function SkillView({ skillId }: SkillViewProps) {
         ) : null}
         {tab === "mastery" ? (
           <MasteryTab state={state} skillId={skillId} actions={actions} level={level} />
+        ) : null}
+        {tab === "insights" && skillId === "cultivation" ? (
+          <CultivationTab state={state} />
         ) : null}
         {tab === "stats" ? <StatsTab skillId={skillId} /> : null}
       </div>
@@ -293,6 +319,8 @@ function ActionsTab({
           </span>
         </div>
       </div>
+
+      <ModifierBreakdown state={state} skillId={skillId} />
 
       <div className="table-wrap">
         <table className="data-table actions-table">
@@ -422,6 +450,63 @@ function ActionsTab({
   );
 }
 
+function ModifierBreakdown({
+  state,
+  skillId,
+}: {
+  state: GameState;
+  skillId: SkillId;
+}) {
+  const skill = SKILLS[skillId];
+  const tool = getEquippedTool(state, skillId);
+  const pool = getMasteryPoolBonuses(getMasteryPoolXp(state, skillId));
+  const branch = getCultivationBranchForSkill(skillId);
+  const cultivation = branch ? getCultivationBonuses(state, branch) : null;
+  const chips: string[] = [];
+
+  chips.push(
+    tool
+      ? `Tool ${tool.name} ×${tool.intervalMultiplier.toFixed(2)}`
+      : "Tool ×1.00",
+  );
+  chips.push(`Mastery speed ×${pool.intervalMultiplier.toFixed(2)}`);
+  if (cultivation) {
+    chips.push(`Cultivation speed ×${cultivation.speed.toFixed(2)}`);
+    if (cultivation.xp !== 1) {
+      chips.push(`Cultivation XP +${formatPercent((cultivation.xp - 1) * 100, 0)}`);
+    }
+    if (cultivation.drop !== 1) {
+      chips.push(`Rare drops +${formatPercent((cultivation.drop - 1) * 100, 0)}`);
+    }
+    if (cultivation.double > 0) {
+      chips.push(`Double output ${formatPercent(cultivation.double * 100, 0)}`);
+    }
+    if (cultivation.inputSave > 0) {
+      chips.push(`Inputs saved ${formatPercent(cultivation.inputSave * 100, 0)}`);
+    }
+    if (cultivation.offline !== 1) {
+      chips.push(`Offline +${formatPercent((cultivation.offline - 1) * 100, 0)}`);
+    }
+  }
+
+  return (
+    <div className="modifier-breakdown">
+      <div className="modifier-head">
+        <SlidersHorizontal size={13} />
+        <strong>Modifiers</strong>
+        <span>{skill.name} · base time × tool × mastery × cultivation</span>
+      </div>
+      <div className="modifier-chips">
+        {chips.map((chip) => (
+          <span key={chip} className="modifier-chip">
+            {chip}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PrayerSummary({ state }: { state: GameState }) {
   const prayer = state.player.prayer;
   const active = PRAYERS.find((entry) => entry.id === prayer.active);
@@ -450,7 +535,10 @@ function PrayerSummary({ state }: { state: GameState }) {
 
 function ActionYield({ action }: { action: ActionDef }) {
   const hasYield =
-    action.outputs.length > 0 || action.gp > 0 || action.prayerPoints > 0;
+    action.outputs.length > 0 ||
+    action.gp > 0 ||
+    action.prayerPoints > 0 ||
+    action.insight > 0;
   if (!hasYield) return <span className="muted-dash">—</span>;
 
   return (
@@ -473,6 +561,16 @@ function ActionYield({ action }: { action: ActionDef }) {
         <span className="yield-item">
           <Sparkles size={12} />
           <span>+{action.prayerPoints} prayer</span>
+        </span>
+      ) : null}
+      {action.insight > 0 ? (
+        <span className="yield-item">
+          <Sparkles size={12} />
+          <span>
+            +{action.insight}{" "}
+            {action.insightBranch === "breath" ? "Breath" : "Inner Alchemy"}{" "}
+            insight
+          </span>
         </span>
       ) : null}
     </div>
@@ -664,6 +762,177 @@ function UpgradesTab({
         })}
       </div>
     </>
+  );
+}
+
+function CultivationTab({ state }: { state: GameState }) {
+  const learnNode = useGameStore((store) => store.learnCultivationNode);
+  const level = getSkillLevel(state, "cultivation");
+  const cultivation = state.player.cultivation;
+  const branches = [
+    {
+      id: "breath" as const,
+      name: "Breath",
+      subtitle: "Gathering",
+      icon: "🌬️",
+      tint: "#a9c3d2",
+      insight: cultivation.breathInsight,
+      bonuses: getCultivationBonuses(state, "breath"),
+    },
+    {
+      id: "alchemy" as const,
+      name: "Inner Alchemy",
+      subtitle: "Artisan",
+      icon: "⚗️",
+      tint: "#c9a46a",
+      insight: cultivation.alchemyInsight,
+      bonuses: getCultivationBonuses(state, "alchemy"),
+    },
+  ];
+
+  return (
+    <div className="cultivation-layout">
+      <div className="meta-grid">
+        <div className="meta-box">
+          <span className="meta-label">Cultivation level</span>
+          <strong>{level}</strong>
+          <span className="meta-sub">Shared by both branches</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Breath insight</span>
+          <strong>{formatNumber(cultivation.breathInsight)}</strong>
+          <span className="meta-sub">Spent on Gathering insights</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Inner Alchemy insight</span>
+          <strong>{formatNumber(cultivation.alchemyInsight)}</strong>
+          <span className="meta-sub">Spent on Artisan insights</span>
+        </div>
+        <div className="meta-box">
+          <span className="meta-label">Insights learned</span>
+          <strong>
+            {cultivation.unlocked.length} <small>/ {CULTIVATION_NODES.length}</small>
+          </strong>
+          <span className="meta-sub">Permanent once learned</span>
+        </div>
+      </div>
+
+      <div className="cultivation-branches">
+        {branches.map((branch) => {
+          const nodes = CULTIVATION_NODES.filter(
+            (node) => node.branch === branch.id,
+          );
+          return (
+            <section
+              key={branch.id}
+              className={`cultivation-branch cultivation-branch--${branch.id}`}
+            >
+              <div className="cultivation-branch-head">
+                <GlyphIcon glyph={branch.icon} tint={branch.tint} size="md" />
+                <div>
+                  <p className="eyebrow">{branch.subtitle}</p>
+                  <h3>{branch.name}</h3>
+                </div>
+                <span className="pill pill--muted">
+                  {formatNumber(branch.insight)} insight
+                </span>
+              </div>
+              <div className="cultivation-branch-bonuses">
+                <span>Speed ×{branch.bonuses.speed.toFixed(2)}</span>
+                <span>XP +{formatPercent((branch.bonuses.xp - 1) * 100, 0)}</span>
+                <span>
+                  Mastery +{formatPercent((branch.bonuses.mastery - 1) * 100, 0)}
+                </span>
+                {branch.id === "breath" ? (
+                  <span>
+                    Rare +{formatPercent((branch.bonuses.drop - 1) * 100, 0)}
+                  </span>
+                ) : (
+                  <span>
+                    Inputs saved {formatPercent(branch.bonuses.inputSave * 100, 0)}
+                  </span>
+                )}
+                <span>
+                  Double {formatPercent(branch.bonuses.double * 100, 0)}
+                </span>
+                <span>
+                  Offline +{formatPercent((branch.bonuses.offline - 1) * 100, 0)}
+                </span>
+              </div>
+              <div className="cultivation-nodes">
+                {nodes.map((node) => (
+                  <CultivationNodeCard
+                    key={node.id}
+                    node={node}
+                    level={level}
+                    insight={branch.insight}
+                    unlocked={cultivation.unlocked.includes(node.id)}
+                    onLearn={learnNode}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <p className="muted-copy">
+        Train Cultivation with Breath Practice or Inner Alchemy. Each completed
+        cycle grants insight for that branch. Insights are permanent and apply
+        to every skill in their domain.
+      </p>
+    </div>
+  );
+}
+
+function CultivationNodeCard({
+  node,
+  level,
+  insight,
+  unlocked,
+  onLearn,
+}: {
+  node: CultivationNodeDef;
+  level: number;
+  insight: number;
+  unlocked: boolean;
+  onLearn: (nodeId: CultivationNodeId) => void;
+}) {
+  const locked = level < node.level;
+  const affordable = insight >= node.cost;
+  return (
+    <article
+      className={`cultivation-node${unlocked ? " is-unlocked" : ""}${
+        locked ? " is-locked" : ""
+      }`}
+    >
+      <div className="cultivation-node-head">
+        <GlyphIcon glyph={node.icon} tint={node.tint} size="sm" />
+        <div>
+          <strong>{node.name}</strong>
+          <span>
+            {unlocked
+              ? "Learned"
+              : `Cultivation ${node.level} · ${node.cost} insight`}
+          </span>
+        </div>
+        {unlocked ? <Check size={14} className="cultivation-check" /> : null}
+      </div>
+      <p>{node.description}</p>
+      <button
+        className="btn btn--ghost btn--sm"
+        disabled={unlocked || locked || !affordable}
+        onClick={() => onLearn(node.id)}
+      >
+        {unlocked
+          ? "Learned"
+          : locked
+            ? `Requires Cultivation ${node.level}`
+            : !affordable
+              ? `Need ${node.cost - insight} insight`
+              : "Learn insight"}
+      </button>
+    </article>
   );
 }
 

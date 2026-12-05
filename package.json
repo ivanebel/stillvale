@@ -1,7 +1,7 @@
 {
   "name": "stillvale",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "A calm, browser-based idle RPG about growing a quiet valley one skill at a time.",
   "scripts": {

@@ -12,6 +12,7 @@ import {
   Hammer,
   HandCoins,
   HeartPulse,
+  Orbit,
   Pickaxe,
   Shield,
   Skull,
@@ -47,4 +48,5 @@ export const SKILL_ICONS: Record<SkillId, LucideIcon> = {
   magic: Wand2,
   prayer: Church,
   slayer: Skull,
+  cultivation: Orbit,
 };

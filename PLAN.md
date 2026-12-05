@@ -19,7 +19,7 @@
 - **Phase 4 — complete:** combat skills, combat styles, equipment, food/auto-eat, death without item loss, five monsters, the Old Meadow, the Rat Warren dungeon, offline combat, and v3→v4 save migration.
 - **Phase 5 — complete:** Hunting, Foraging, Crafting, Alchemy, Ranged, and Magic; arrows/runes; per-action mastery with XP bonuses; collection journal for 107 items and 5 monsters; v4→v5 save migration.
 - **Toolbar music:** compact lofi player beside **Save**, local CC0 playlist, play/pause, next, title, and equalizer; playlist documented in the README.
-- **Phase 6 (first slice) — complete:** Runecrafting, Thieving, Prayer, and Slayer; Whispering Fen and Emberfall with two new dungeons; six new monsters; mastery pool perks at 10/25/50/75/99; v5→v6 save migration; 59 tests.
+- **Phase 6 (first slice) — complete:** Runecrafting, Thieving, Prayer, Slayer, and Cultivation; Whispering Fen and Emberfall with two new dungeons; six new monsters; mastery pool perks at 10/25/50/75/99; Cultivation's Breath and Inner Alchemy insight branches; v6→v7 save migration; 64 tests.
 - **Next:** PWA install support, optional cloud saves only if players ask, hardcore/challenge modes, localization, and further content passes.
 
 ---
@@ -153,6 +153,7 @@ Tone:
 | Artisan | Runecrafting | Active | Runes, enchantments | Stone, gems, essence | Magic gear and enchantments |
 | Passive | Farming | Passive plots | Crops, herbs | Seeds, water/time | Passive food and alchemy inputs |
 | Passive | Ranching | Passive pens | Wool, milk, eggs, meat, fertilizer | Feed, time | Passive crafting and cooking inputs |
+| Discipline | Cultivation | Active training | Insight, production buffs | Time, focus slot | Supports gathering and artisan skills |
 | Combat | Attack | Active | — | — | Melee accuracy |
 | Combat | Strength | Active | — | — | Melee max hit |
 | Combat | Defence | Active | — | — | Evasion and armor access |
@@ -160,7 +161,7 @@ Tone:
 | Combat | Ranged | Active | — | Arrows, bows | Ranged accuracy and damage |
 | Combat | Magic | Active | — | Runes, staves | Magic accuracy and damage |
 
-Optional later: Prayer/Faith, Slayer/Contracts, Thieving, Agility, Astrology, Summoning, Township/Village, Archaeology, Cartography. These are excellent expansion material, but they should not block the first playable version.
+Optional later: Agility, Astrology, Summoning, Township/Village, Archaeology, and Cartography. These are excellent expansion material, but they should not block the current playable version.
 
 ### 5.2 MVP roster (first vertical slice)
 
