@@ -2,7 +2,7 @@
 
 A calm, browser-based idle RPG about growing a quiet valley one skill at a time.
 
-**Phase 6 — new skills, deeper areas, mastery perks, cultivation, PWA support, and a valley home.**
+**Phase 6 — new skills, deeper areas, mastery perks, cultivation, PWA support, a valley home, and pixel action scenes.**
 
 Stillvale is inspired by the shape of Melvor Idle: dense dashboard UI, active skill slots, levels and XP, a bank, upgrades, and progress that continues while you are away. All setting, names, text, and data in this build are original.
 
@@ -167,6 +167,7 @@ The **Journal** records:
 - **Lofi music player** in the top bar with a local, CC0 playlist
 - **Installable PWA** with an offline app shell, app icons, and an update banner
 - **Valley home dashboard** with active work, progress, passive status, and recent journal entries
+- **Pixel action scenes** for Woodcutting, Mining, and Smithing in the activity panel
 - **64 engine tests** and a headless balance simulator
 
 Not in this phase: Astrology, Agility, Summoning, Township, Cartography, and Archaeology.
@@ -184,6 +185,20 @@ Stillvale opens on **Home**, not on a skill page. The dashboard is a quick read 
 - **Journal** shows the latest entries without opening the full log.
 
 The brand in the top-left and the **Home** entry in the sidebar both return here. Starting an action from Home keeps you on Home; opening a skill page still switches to that skill.
+
+---
+
+## Action scenes
+
+The active activity slot shows a small pixel-art scene for the three launch scenes:
+
+- **Woodcutting** — tree and axe
+- **Mining** — rock seam and pick
+- **Smithing** — anvil and hammer
+
+Each scene is a 24×24, five-frame sprite sheet in `public/pixel/`, drawn at 2× size with `image-rendering: pixelated`. The loop runs while the action is active, and a short impact flash plays whenever a cycle completes. Scenes are decorative, marked `aria-hidden`, and fall back to a static frame under reduced motion. Other skills keep their normal action glyph until their scenes are added.
+
+Source SVGs live in `art/pixel/`; the shipped PNG sprite sheets are in `public/pixel/`.
 
 ---
 
@@ -320,6 +335,7 @@ src/
     types.ts        # shared engine types
   content/
     music.ts        # lofi playlist manifest and source paths
+    pixelScenes.ts  # skill-to-pixel-scene mapping
   store/
     gameStore.ts    # Zustand store and UI commands
     pwaStore.ts     # install prompt, offline, and update state
@@ -343,6 +359,7 @@ src/
     SettingsModal.tsx
     skillIcons.ts
     components/
+      PixelActionScene.tsx
   styles.css
 tests/
   engine.test.ts
@@ -356,6 +373,15 @@ public/
     icon-512.png
     icon-maskable-512.png
     apple-touch-icon.png
+  pixel/
+    tree.png
+    rock.png
+    anvil.png
+art/
+  pixel/
+    tree.svg
+    rock.svg
+    anvil.svg
 ```
 
 The engine has no React imports and no DOM access. The UI sends commands and reads snapshots. Save data stores raw XP, inventory, equipment, activity slots, plots, pens, queues, combat state, prayer points, Slayer contracts, mastery, and collection discoveries.

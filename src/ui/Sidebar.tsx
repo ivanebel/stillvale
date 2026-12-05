@@ -196,7 +196,7 @@ export function Sidebar() {
       </div>
 
       <div className="sidebar-footer">
-        <span>v0.9.0 · Phase 6</span>
+        <span>v0.10.0 · Phase 6</span>
         <span>23 skills · 24h cap</span>
       </div>
     </aside>

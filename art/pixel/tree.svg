@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24" shape-rendering="crispEdges">
+  <defs>
+    <g id="tree-base">
+      <rect x="10" y="14" width="4" height="9" fill="#2d2119"/>
+      <rect x="11" y="14" width="2" height="9" fill="#6b4a32"/>
+      <rect x="12" y="15" width="1" height="6" fill="#8a6344"/>
+      <path d="M9 2h6v1h2v1h2v2h1v3h-1v2h-2v1h-2v1H9v-1H7v-1H5v-2H4V6h1V4h2V3h2V2z" fill="#1f3328"/>
+      <path d="M9 3h6v1h2v1h1v2h1v3h-1v2h-1v1h-3v1H9v-1H7v-1H6v-2H5V7h1V5h1V4h2V3z" fill="#4f7d4a"/>
+      <rect x="9" y="4" width="3" height="2" fill="#6fa15f"/>
+      <rect x="8" y="7" width="2" height="2" fill="#6fa15f"/>
+      <rect x="16" y="6" width="2" height="3" fill="#355c3a"/>
+      <rect x="12" y="10" width="3" height="2" fill="#355c3a"/>
+      <rect x="7" y="17" width="3" height="1" fill="#2d2119"/>
+      <rect x="14" y="18" width="2" height="1" fill="#2d2119"/>
+      <rect x="10" y="22" width="5" height="1" fill="#2d2119"/>
+    </g>
+    <g id="axe-raised">
+      <rect x="20" y="5" width="1" height="1" fill="#b07a4e"/>
+      <rect x="19" y="6" width="1" height="2" fill="#b07a4e"/>
+      <rect x="18" y="8" width="1" height="2" fill="#b07a4e"/>
+      <rect x="17" y="10" width="1" height="1" fill="#8a6344"/>
+      <rect x="15" y="10" width="3" height="3" fill="#a9b6c2"/>
+      <rect x="16" y="10" width="2" height="1" fill="#e8e4d8"/>
+      <rect x="15" y="12" width="2" height="1" fill="#7d8a93"/>
+    </g>
+    <g id="axe-impact">
+      <rect x="17" y="8" width="1" height="1" fill="#b07a4e"/>
+      <rect x="16" y="9" width="1" height="2" fill="#b07a4e"/>
+      <rect x="15" y="11" width="1" height="1" fill="#b07a4e"/>
+      <rect x="13" y="11" width="3" height="3" fill="#a9b6c2"/>
+      <rect x="14" y="11" width="2" height="1" fill="#e8e4d8"/>
+      <rect x="13" y="13" width="2" height="1" fill="#7d8a93"/>
+      <rect x="10" y="9" width="1" height="1" fill="#d7a55a"/>
+      <rect x="9" y="12" width="1" height="1" fill="#d7a55a"/>
+      <rect x="11" y="14" width="1" height="1" fill="#8a6344"/>
+      <rect x="8" y="10" width="1" height="1" fill="#e0b35e"/>
+    </g>
+    <g id="axe-recoil">
+      <rect x="18" y="7" width="1" height="2" fill="#b07a4e"/>
+      <rect x="17" y="9" width="1" height="2" fill="#b07a4e"/>
+      <rect x="16" y="11" width="1" height="1" fill="#b07a4e"/>
+      <rect x="14" y="10" width="3" height="3" fill="#a9b6c2"/>
+      <rect x="15" y="10" width="2" height="1" fill="#e8e4d8"/>
+      <rect x="14" y="12" width="2" height="1" fill="#7d8a93"/>
+    </g>
+  </defs>
+
+  <use href="#tree-base" transform="translate(0 0)" />
+  <use href="#tree-base" transform="translate(24 0)" />
+  <use href="#tree-base" transform="translate(48 0)" />
+  <use href="#axe-raised" transform="translate(48 0)" />
+  <use href="#tree-base" transform="translate(72 0)" />
+  <use href="#axe-impact" transform="translate(72 0)" />
+  <use href="#tree-base" transform="translate(96 0)" />
+  <use href="#axe-recoil" transform="translate(96 0)" />
+</svg>

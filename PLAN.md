@@ -19,7 +19,7 @@
 - **Phase 4 — complete:** combat skills, combat styles, equipment, food/auto-eat, death without item loss, five monsters, the Old Meadow, the Rat Warren dungeon, offline combat, and v3→v4 save migration.
 - **Phase 5 — complete:** Hunting, Foraging, Crafting, Alchemy, Ranged, and Magic; arrows/runes; per-action mastery with XP bonuses; collection journal for 107 items and 5 monsters; v4→v5 save migration.
 - **Toolbar music:** compact lofi player beside **Save**, local CC0 playlist, play/pause, next, title, and equalizer; playlist documented in the README.
-- **Phase 6 (first slice) — complete:** Runecrafting, Thieving, Prayer, Slayer, and Cultivation; Whispering Fen and Emberfall with two new dungeons; six new monsters; mastery pool perks at 10/25/50/75/99; Cultivation's Breath and Inner Alchemy insight branches; PWA install support with an offline shell and update prompt; a valley Home dashboard; v6→v7 save migration; 64 tests.
+- **Phase 6 (first slice) — complete:** Runecrafting, Thieving, Prayer, Slayer, and Cultivation; Whispering Fen and Emberfall with two new dungeons; six new monsters; mastery pool perks at 10/25/50/75/99; Cultivation's Breath and Inner Alchemy insight branches; PWA install support with an offline shell and update prompt; a valley Home dashboard; the first pixel action scenes for Woodcutting, Mining, and Smithing; v6→v7 save migration; 64 tests.
 - **Next:** optional cloud saves only if players ask, hardcore/challenge modes, localization, and further content passes.
 
 ---

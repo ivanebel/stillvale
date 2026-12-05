@@ -11,6 +11,9 @@ const APP_SHELL = [
   shellUrl("./icons/icon-512.png"),
   shellUrl("./icons/icon-maskable-512.png"),
   shellUrl("./icons/apple-touch-icon.png"),
+  shellUrl("./pixel/tree.png"),
+  shellUrl("./pixel/rock.png"),
+  shellUrl("./pixel/anvil.png"),
 ];
 
 self.addEventListener("install", (event) => {

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ACTIONS, ACTIONS_BY_SKILL, AREAS, ITEMS, SKILLS, type ActionDef } from "../engine/content";
+import { getSkillPixelScene } from "../content/pixelScenes";
 import {
   getActiveSlotCount,
   getBankCapacity,
@@ -47,6 +48,7 @@ import type {
 } from "../engine/types";
 import { useGameStore } from "../store/gameStore";
 import { GlyphIcon, ItemIcon } from "./components/ItemIcon";
+import { PixelActionScene } from "./components/PixelActionScene";
 import { ProgressBar } from "./components/ProgressBar";
 
 export function ActivityPanel() {
@@ -336,7 +338,15 @@ function SlotCard({
   return (
     <div className="slot-card is-active">
       <div className="slot-card-head">
-        <GlyphIcon glyph={action.icon} tint={action.tint} size="md" />
+        {getSkillPixelScene(action.skillId) ? (
+          <PixelActionScene
+            key={action.id}
+            skillId={action.skillId}
+            sessionCycles={activity.sessionCycles}
+          />
+        ) : (
+          <GlyphIcon glyph={action.icon} tint={action.tint} size="md" />
+        )}
         <div className="slot-card-title">
           <strong>{action.name}</strong>
           <small>

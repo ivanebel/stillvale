@@ -2037,6 +2037,61 @@ h2 {
   border-color: rgba(143, 191, 138, 0.18);
 }
 
+.pixel-scene {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid rgba(143, 191, 138, 0.2);
+  border-radius: 8px;
+  background-color: rgba(0, 0, 0, 0.2);
+  background-image: var(--pixel-scene);
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 240px 48px;
+  image-rendering: pixelated;
+  overflow: hidden;
+  animation: pixel-scene-loop 1.25s steps(5, jump-none) infinite;
+}
+
+.pixel-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 55%, rgba(255, 255, 255, 0.8), transparent 70%);
+}
+
+.pixel-scene.is-impact {
+  transform: translateY(-1px);
+}
+
+.pixel-scene.is-impact::after {
+  animation: pixel-impact 180ms ease-out;
+}
+
+@keyframes pixel-scene-loop {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -192px 0;
+  }
+}
+
+@keyframes pixel-impact {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .slot-card-title {
   flex: 1;
   min-width: 0;
@@ -5057,5 +5112,19 @@ h2 {
 
   .equalizer.is-playing i:nth-child(4) {
     height: 11px;
+  }
+
+  .pixel-scene {
+    animation: none !important;
+    background-position: 0 0;
+  }
+
+  .pixel-scene.is-impact {
+    transform: none;
+  }
+
+  .pixel-scene.is-impact::after {
+    animation: none !important;
+    opacity: 0;
   }
 }

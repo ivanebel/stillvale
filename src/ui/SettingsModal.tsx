@@ -68,7 +68,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
   return (
     <Modal
       title="Settings"
-      eyebrow="Stillvale · v0.9.0"
+      eyebrow="Stillvale · v0.10.0"
       onClose={onClose}
       size="lg"
       footer={
@@ -166,12 +166,12 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             <Info size={15} />
             About this build
           </h3>
-          <span className="pill">v0.9.0</span>
+          <span className="pill">v0.10.0</span>
         </div>
         <dl className="settings-list">
           <div>
             <dt>Phase</dt>
-            <dd>6 — new skills, deeper areas, cultivation, PWA, and the valley home</dd>
+            <dd>6 — new skills, deeper areas, cultivation, PWA, the valley home, and pixel scenes</dd>
           </div>
           <div>
             <dt>Skills live</dt>

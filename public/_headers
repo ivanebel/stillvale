@@ -13,5 +13,8 @@
 /icons/*
   Cache-Control: public, max-age=604800
 
+/pixel/*
+  Cache-Control: public, max-age=604800
+
 /favicon.svg
   Cache-Control: public, max-age=86400

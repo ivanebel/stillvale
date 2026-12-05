@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24" shape-rendering="crispEdges">
+  <defs>
+    <g id="anvil-base">
+      <rect x="4" y="21" width="16" height="2" fill="#2b332f"/>
+      <path d="M6 20h12v-2h3v-3H3v3h3z" fill="#1d2622"/>
+      <path d="M7 19h10v-1h3v-2H4v2h3z" fill="#5c6663"/>
+      <rect x="8" y="15" width="8" height="1" fill="#7d8783"/>
+      <rect x="9" y="18" width="6" height="1" fill="#3f4745"/>
+      <rect x="10" y="20" width="4" height="1" fill="#3f4745"/>
+      <rect x="9" y="13" width="6" height="2" fill="#6b4a32"/>
+      <rect x="10" y="13" width="4" height="1" fill="#e0b35e"/>
+      <rect x="11" y="12" width="2" height="1" fill="#f0c96a"/>
+    </g>
+    <g id="hammer-raised">
+      <rect x="21" y="4" width="1" height="1" fill="#b07a4e"/>
+      <rect x="20" y="5" width="1" height="2" fill="#b07a4e"/>
+      <rect x="19" y="7" width="1" height="2" fill="#b07a4e"/>
+      <rect x="18" y="9" width="1" height="1" fill="#8a6344"/>
+      <rect x="15" y="8" width="3" height="2" fill="#a9b6c2"/>
+      <rect x="14" y="9" width="2" height="2" fill="#7d8a93"/>
+      <rect x="16" y="8" width="1" height="1" fill="#e8e4d8"/>
+    </g>
+    <g id="hammer-impact">
+      <rect x="17" y="8" width="1" height="1" fill="#b07a4e"/>
+      <rect x="16" y="9" width="1" height="2" fill="#b07a4e"/>
+      <rect x="15" y="11" width="1" height="1" fill="#b07a4e"/>
+      <rect x="12" y="11" width="3" height="2" fill="#a9b6c2"/>
+      <rect x="11" y="12" width="2" height="2" fill="#7d8a93"/>
+      <rect x="13" y="11" width="1" height="1" fill="#e8e4d8"/>
+      <rect x="10" y="10" width="1" height="1" fill="#d7a55a"/>
+      <rect x="9" y="13" width="1" height="1" fill="#e0b35e"/>
+      <rect x="8" y="11" width="1" height="1" fill="#d98a5a"/>
+    </g>
+    <g id="hammer-recoil">
+      <rect x="18" y="7" width="1" height="1" fill="#b07a4e"/>
+      <rect x="17" y="8" width="1" height="2" fill="#b07a4e"/>
+      <rect x="16" y="10" width="1" height="1" fill="#b07a4e"/>
+      <rect x="14" y="9" width="3" height="2" fill="#a9b6c2"/>
+      <rect x="13" y="10" width="2" height="2" fill="#7d8a93"/>
+      <rect x="15" y="9" width="1" height="1" fill="#e8e4d8"/>
+    </g>
+  </defs>
+
+  <use href="#anvil-base" transform="translate(0 0)" />
+  <use href="#anvil-base" transform="translate(24 0)" />
+  <use href="#anvil-base" transform="translate(48 0)" />
+  <use href="#hammer-raised" transform="translate(48 0)" />
+  <use href="#anvil-base" transform="translate(72 0)" />
+  <use href="#hammer-impact" transform="translate(72 0)" />
+  <use href="#anvil-base" transform="translate(96 0)" />
+  <use href="#hammer-recoil" transform="translate(96 0)" />
+</svg>
